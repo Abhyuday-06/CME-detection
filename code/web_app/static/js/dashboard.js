@@ -1282,7 +1282,12 @@
   }
 
   async function runScript(scriptName) {
-    const label = scriptName === 'train_kp' ? 'Kp 6-Hour Forecast Model (train_kp_fast.py)' : 'CME LSTM Model (train_model.py)';
+    const labels = {
+      train_all: 'all models (CME + Kp 6h Forecast)',
+      train: 'CME LSTM Model (train_model.py)',
+      train_kp: 'Kp 6-Hour Forecast Model (train_kp_fast.py)'
+    };
+    const label = labels[scriptName] || scriptName;
     if (!confirm(`Start background retraining for ${label}?`)) return;
 
     const jobModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('jobModal'));
@@ -1298,10 +1303,18 @@
       const data = await res.json();
       setTimeout(() => {
         jobModal.hide();
-        if (data.error) showToast('Error: ' + data.error, 'danger');
-        else {
-          showToast(data.message || 'Training started in background.', 'success');
+        if (data.error) {
+          showToast('Error: ' + data.error, 'danger');
+        } else {
+          showToast(data.message || 'Training started in background. Forecast will auto-refresh.', 'success');
           loadSystemLogs();
+          let attempts = 0;
+          const poll = setInterval(() => {
+            attempts++;
+            loadForecast();
+            loadSystemLogs();
+            if (attempts >= 10) clearInterval(poll);
+          }, 30000);
         }
       }, 1600);
     } catch (e) {
