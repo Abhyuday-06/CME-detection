@@ -1,757 +1,866 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-bs-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SolarWatch | CME Detection</title>
+    <title>Observatory Dashboard | SolarWatch</title>
     <link rel="icon" type="image/png" href="{{ url_for('static', filename='icon.png') }}">
-    
-    <!-- Bootstrap 5 & Icons -->
+
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
-    
-    <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
-    
-    <!-- Plotly.js -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/observatory.css') }}">
+
     <script src="https://cdn.plot.ly/plotly-2.24.1.min.js"></script>
 
-    <!-- Lottie Web -->
-    
-    
     <style>
-        :root {
-            --bg-dark: #0a0e1a;
-            --bg-darker: #050810;
-            --panel-bg: rgba(15, 20, 35, 0.95);
-            --panel-hover: rgba(20, 25, 40, 0.98);
-            --border-color: rgba(0, 240, 255, 0.15);
-            --border-hover: rgba(0, 240, 255, 0.4);
-            --accent-gold: #FDB813;
-            --accent-blue: #00F0FF;
-            --accent-cyan: #22d3ee;
-            --accent-red: #f43f5e;
-            --accent-green: #10b981;
-            --accent-purple: #8b5cf6;
-            --text-primary: #f1f5f9;
-            --text-secondary: #94a3b8;
-            --text-muted: #64748b;
+        .dash-container {
+            max-width: 1520px;
+            margin: 0 auto;
+            padding: 1.15rem 1.25rem 3rem;
         }
-
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
+        .control-strip {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
         }
-
-        body {
-            background-color: var(--bg-dark);
-            color: var(--text-primary);
-            font-family: 'Rajdhani', sans-serif;
-            overflow-x: hidden;
-            background-image: 
-                radial-gradient(circle at 20% 10%, rgba(139, 92, 246, 0.08) 0%, transparent 40%),
-                radial-gradient(circle at 80% 80%, rgba(0, 240, 255, 0.06) 0%, transparent 40%),
-                radial-gradient(circle at 40% 60%, rgba(253, 184, 19, 0.04) 0%, transparent 40%);
-            min-height: 100vh;
-            max-width: 100vw;
+        .physics-strip {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 0.75rem;
         }
-
-        /* Glassmorphism Panels */
-        .glass-panel {
-            background: var(--panel-bg);
-            backdrop-filter: blur(20px);
-            border: 1px solid var(--border-color);
-            border-radius: 16px;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            overflow-x: hidden;
-        }
-
-        .glass-panel:hover {
-            border-color: var(--border-hover);
-            box-shadow: 0 12px 48px rgba(0, 0, 0, 0.7), 0 0 20px rgba(0, 240, 255, 0.1);
-        }
-
-        /* Navbar */
-        .navbar {
-            background: linear-gradient(180deg, rgba(10, 14, 26, 0.98) 0%, rgba(10, 14, 26, 0.95) 100%);
-            border-bottom: 2px solid var(--border-color);
-            padding: 1rem;
-            padding-left: 1rem;
-            padding-right: 1rem;
-            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(0, 240, 255, 0.1);
-            backdrop-filter: blur(20px);
-        }
-        
-        @media (min-width: 768px) {
-            .navbar {
-                padding-left: 2rem;
-                padding-right: 2rem;
-            }
-        }
-
-        .navbar-brand {
-            font-family: 'Share Tech Mono', monospace;
-            font-size: 1.8rem;
-            color: #fff !important;
-            letter-spacing: 3px;
-            font-weight: 700;
-            text-shadow: 0 0 15px rgba(0, 240, 255, 0.5), 0 0 30px rgba(0, 240, 255, 0.2);
-            transition: all 0.3s ease;
-        }
-
-        .navbar-brand:hover {
-            text-shadow: 0 0 20px rgba(0, 240, 255, 0.8), 0 0 40px rgba(0, 240, 255, 0.3);
-        }
-
-        .logo-icon {
-            color: var(--accent-gold);
-            filter: drop-shadow(0 0 10px var(--accent-gold));
-            animation: pulse-glow 3s ease-in-out infinite;
-        }
-
-        @keyframes pulse-glow {
-            0%, 100% { filter: drop-shadow(0 0 10px var(--accent-gold)); }
-            50% { filter: drop-shadow(0 0 18px var(--accent-gold)); }
-        }
-
-        .user-badge {
-            background: rgba(0, 240, 255, 0.1);
-            border: 1px solid rgba(0, 240, 255, 0.3);
-            padding: 0.5rem 1rem;
+        .physics-chip {
+            background-color: var(--surface-subtle);
+            border: 1px solid var(--border-hairline);
             border-radius: 8px;
-            font-family: 'Share Tech Mono', monospace;
-            font-size: 0.85rem;
-            letter-spacing: 1px;
+            padding: 0.65rem 0.9rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
         }
-
-        .user-badge .username {
-            color: var(--accent-blue);
-            font-weight: 700;
-        }
-
-        .user-badge .role {
-            color: var(--accent-gold);
-            font-weight: 600;
-        }
-
-        /* Metrics Cards */
-        .metric-card {
-            padding: 2rem 1.5rem;
-            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        .chart-wrap {
             position: relative;
-            overflow: hidden;
-            height: 100%;
-            border-left: 4px solid transparent;
+            padding: 0.85rem 1rem 0.65rem;
         }
-        
-        .metric-card:hover {
-            transform: translateY(-8px);
-            box-shadow: 0 16px 48px rgba(0, 0, 0, 0.7), 0 0 30px rgba(0, 240, 255, 0.2);
-            border-color: var(--accent-blue);
-            background: var(--panel-hover);
+        #chart-loader {
+            display: none;
+            position: fixed;
+            bottom: 1.25rem;
+            left: 1.25rem;
+            z-index: 1080;
+            background-color: var(--surface-elevated);
+            border: 1px solid var(--border-strong);
+            border-radius: 8px;
+            padding: 0.6rem 1rem;
+            align-items: center;
+            gap: 0.6rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
         }
-        
-        .metric-card::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 4px;
-            height: 100%;
-            background: linear-gradient(180deg, var(--accent-blue), var(--accent-cyan));
-            box-shadow: 0 0 15px var(--accent-blue);
-        }
-
-        .metric-card.danger::before {
-            background: linear-gradient(180deg, var(--accent-red), #dc2626);
-            box-shadow: 0 0 15px var(--accent-red);
-        }
-
-        .metric-card.safe::before {
-            background: linear-gradient(180deg, var(--accent-gold), #f59e0b);
-            box-shadow: 0 0 15px var(--accent-gold);
-        }
-
-        .metric-card.success::before {
-            background: linear-gradient(180deg, var(--accent-green), #059669);
-            box-shadow: 0 0 15px var(--accent-green);
-        }
-
-        .metric-label {
-            font-size: 0.85rem;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 1.5px;
-            color: var(--text-secondary);
-            margin-bottom: 1rem;
-            font-family: 'Share Tech Mono', monospace;
-        }
-
-        .metric-value {
-            font-size: 3rem;
-            font-weight: 700;
-            font-family: 'Share Tech Mono', monospace;
-            line-height: 1;
-            color: var(--text-primary);
-            text-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
-        }
-
-        .metric-value .unit {
-            font-size: 1rem;
-            color: var(--text-muted);
-            font-weight: 400;
-            margin-left: 0.5rem;
-        }
-
-        .metric-label {
-            text-transform: uppercase;
-            font-size: 0.85rem;
-            letter-spacing: 1.5px;
-            color: var(--text-secondary);
-            font-weight: 600;
-        }
-
-        
-        @keyframes pulse-live {
-            0% { opacity: 1; transform: scale(1); }
-            50% { opacity: 0.6; transform: scale(1.05); }
-            100% { opacity: 1; transform: scale(1); }
-        }
-        #live-indicator {
-            animation: pulse-live 2s infinite;
-        }
-        /* Charts */
-
-        .chart-container {
-            min-height: 400px;
-            padding: 1rem;
-        }
-
-        /* Controls */
-        .btn-custom {
-            background: rgba(56, 189, 248, 0.1);
-            border: 1px solid var(--accent-blue);
-            color: var(--accent-blue);
-            font-family: 'Share Tech Mono', monospace;
-            text-transform: uppercase;
-            transition: all 0.3s;
-            font-weight: bold;
-            letter-spacing: 1px;
-        }
-
-        .btn-custom:hover, .btn-custom.active {
-            background: var(--accent-blue);
-            color: #000;
-            box-shadow: 0 0 20px rgba(56, 189, 248, 0.6);
-        }
-        
-        .btn-danger-custom {
-            border-color: var(--accent-red);
-            color: var(--accent-red);
-            background: rgba(244, 63, 94, 0.1);
-        }
-        
-        .btn-danger-custom:hover {
-            background: var(--accent-red);
-            color: #fff;
-            box-shadow: 0 0 20px rgba(255, 42, 109, 0.6);
-        }
-        
-        .bg-opacity-50 {
-           --bs-bg-opacity: 0.8; /* Make headers darker */ 
-        }
-
-        /* Tables */
-        .table-custom th {
-            border-bottom: 2px solid var(--accent-blue);
-            color: var(--accent-blue);
-            font-weight: 600;
-            text-transform: uppercase;
-            font-size: 0.85rem;
-            letter-spacing: 1px;
-        }
-        
-        .table-custom td {
-            color: var(--text-primary);
-            border-bottom: 1px solid rgba(255,255,255,0.1);
-            font-family: 'Share Tech Mono', monospace;
-            font-size: 0.95rem;
-            vertical-align: middle;
-        }
-
-        /* Admin Controls */
-        .admin-controls-card {
-            border: 1px solid var(--accent-gold);
-        }
-        .admin-controls-card h5 {
-            color: var(--accent-gold);
-            font-family: 'Share Tech Mono';
-            letter-spacing: 2px;
-        }
-
-        /* Modal Custom */
-        .modal-content {
-            background: #0f131f;
-            border: 1px solid var(--accent-blue);
-            color: var(--text-primary);
-        }
-        .modal-header { border-bottom: 1px solid var(--accent-blue); }
-        .modal-footer { border-top: 1px solid var(--accent-blue); }
-        .form-control, .form-select {
-            background: rgba(255,255,255,0.05);
-            border: 1px solid var(--border-color);
-            color: #fff;
-        }
-        .form-control:focus {
-            background: rgba(255,255,255,0.1);
-            color: #fff;
-            box-shadow: 0 0 10px rgba(56, 189, 248, 0.3);
-            border-color: var(--accent-blue);
-        }
-
-        /* Loading */
         #loading-overlay {
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: #050510;
+            position: fixed;
+            inset: 0;
+            background-color: var(--bg-canvas);
             z-index: 9999;
-            display: flex; flex-direction: column;
-            justify-content: center; align-items: center;
-            transition: opacity 0.5s ease;
-            pointer-events: all;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 1rem;
+            transition: opacity 0.3s ease;
         }
-        
-        .loading-text {
-            margin-top: 20px;
-            font-family: 'Share Tech Mono';
-            letter-spacing: 3px;
-            animation: blink 1s infinite;
+        .driver-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.55rem;
         }
-
-        @keyframes blink { 50% { opacity: 0.5; } }
-
-        /* Scrollbar */
-        ::-webkit-scrollbar { width: 8px; }
-        ::-webkit-scrollbar-track { background: #050510; }
-        ::-webkit-scrollbar-thumb { background: #334; border-radius: 4px; }
-        
-        /* Buttons */
-        .btn {
-            white-space: nowrap;
+        .driver-cell {
+            background-color: var(--surface-subtle);
+            border: 1px solid var(--border-hairline);
+            border-radius: 6px;
+            padding: 0.5rem 0.7rem;
         }
-        
-        /* Prevent horizontal overflow */
-        .row {
-            margin-left: 0;
-            margin-right: 0;
+        .plot-thumb-btn:hover .obs-panel {
+            border-color: var(--plasma-sky);
         }
-        
-        .container-fluid {
-            overflow-x: hidden;
-        }
-        
-        .col, [class*="col-"] {
-            min-width: 0;
+        .section-heading {
+            font-size: 1.05rem;
+            font-weight: 600;
+            margin: 0;
         }
     </style>
 </head>
 <body>
 
-    <!-- Loading Screen -->
+    <!-- Initial Loader (dismissed automatically once first telemetry settles) -->
     <div id="loading-overlay">
-        
-        <!-- Pure CSS Glowing Sun Graphic for Loader -->
-        <div style="position: relative; width: 100px; height: 100px; margin-bottom: 20px;">
-            <div style="
-                width: 80px; height: 80px; top: 10px; left: 10px;
-                background: radial-gradient(circle, #00F0FF 0%, #22d3ee 60%, transparent 100%);
-                border-radius: 50%;
-                position: absolute;
-                z-index: 2;
-                box-shadow: 0 0 30px #00F0FF, inset 0 0 20px #fff;
-                animation: loader-pulse 2s infinite alternate;
-            "></div>
-            <style>
-                @keyframes loader-pulse {
-                    0% { transform: scale(1); opacity: 0.8; }
-                    100% { transform: scale(1.1); opacity: 1; filter: hue-rotate(15deg); }
-                }
-            </style>
-        </div>
-
-        <div class="loading-text text-info">INITIALIZING TELEMETRY UPLINK...</div>
+        <div class="spinner-border text-info" role="status" style="width: 2.4rem; height: 2.4rem;"></div>
+        <div class="text-secondary-slate small font-mono">Connecting to SolarWatch telemetry uplink...</div>
     </div>
 
-    <!-- Nav -->
-    <nav class="navbar sticky-top">
-        <div class="container-fluid">
-            <a class="navbar-brand d-flex align-items-center" href="#">
-                <img src="{{ url_for('static', filename='icon.png') }}" alt="SolarWatch Icon" width="30" height="30" class="logo-icon me-2"> SOLAR<span style="color:var(--accent-blue)">WATCH</span>
-            </a>
-            
+    <!-- Non-blocking background chart fetch indicator -->
+    <div id="chart-loader">
+        <div class="spinner-border spinner-border-sm text-info" role="status"></div>
+        <span class="small font-mono text-secondary-slate">Loading timeframe telemetry...</span>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="obs-toast-container" aria-live="polite"></div>
+
+    <!-- Sticky Header -->
+    <nav class="navbar obs-navbar sticky-top">
+        <div class="container-fluid px-3 px-lg-4" style="max-width: 1520px;">
             <div class="d-flex align-items-center gap-3">
-                <div class="user-badge d-none d-md-block">
-                    <span class="text-secondary">USER:</span> 
-                    <span class="username">{{ user.username.upper() }}</span>
-                    <span class="text-secondary">|</span>
-                    <span class="role">{{ user.role.upper() }}</span>
+                <a class="obs-brand" href="/">
+                    <img src="{{ url_for('static', filename='icon.png') }}" alt="SolarWatch" width="28" height="28">
+                    <span>Solar<span class="obs-brand-accent">Watch</span></span>
+                </a>
+                <div class="d-none d-md-flex align-items-center gap-2 ps-3 border-start border-secondary border-opacity-25">
+                    <span id="system-status-dot" class="status-dot nominal"></span>
+                    <span id="system-status-label" class="small fw-semibold text-secondary-slate">Connecting</span>
+                    <span class="text-muted-slate small">·</span>
+                    <span class="small text-muted-slate">Anchor:</span>
+                    <span id="nav-anchor-time" class="font-mono small text-light">—</span>
                 </div>
-                
-                <a href="/logout" class="btn btn-sm btn-outline-danger font-monospace" style="letter-spacing: 0.5px; padding: 0.35rem 0.75rem;"><i class="bi bi-box-arrow-right me-1"></i><span class="d-none d-sm-inline">LOG</span>OUT</a>
+            </div>
+
+            <div class="d-flex align-items-center gap-2">
+                <a href="/" class="btn btn-obs-ghost btn-sm d-none d-sm-inline-flex align-items-center gap-1">
+                    <i class="bi bi-info-circle"></i> Overview
+                </a>
+                <div class="obs-badge obs-badge-neutral">
+                    <i class="bi bi-person-circle"></i>
+                    <span>{{ user.username }}</span>
+                    <span class="text-muted-slate">·</span>
+                    <span style="color: {{ 'var(--solar-amber)' if user.is_scientist() else 'var(--plasma-sky)' }};">
+                        {{ 'Scientist' if user.is_scientist() else 'Viewer' }}
+                    </span>
+                </div>
+                <a href="/logout" class="btn btn-obs-ghost btn-sm text-danger border-danger border-opacity-25">
+                    <i class="bi bi-box-arrow-right"></i>
+                    <span class="d-none d-sm-inline ms-1">Sign out</span>
+                </a>
             </div>
         </div>
     </nav>
 
-    <div class="container-fluid px-3 px-md-4 py-4" style="max-width: 100%;">
-        
-        <!-- SCIENTIST / ADMIN CONTROL PANEL -->
+    <div class="dash-container">
+
         {% if user.is_scientist() %}
-        <div class="row mb-4">
-            <div class="col-12">
-                <div class="glass-panel p-4 admin-controls-card">
-                    <div class="row align-items-center">
-                        <div class="col-lg-4 mb-3 mb-lg-0">
-                            <div class="d-flex align-items-center">
-                                <i class="bi bi-shield-lock-fill fs-3 me-3" style="color: var(--accent-gold); filter: drop-shadow(0 0 10px var(--accent-gold));"></i>
-                                <div>
-                                    <h5 class="m-0 font-monospace">COMMAND CENTER</h5>
-                                    <small class="text-muted" style="letter-spacing: 1px;">AUTHORIZED PERSONNEL ONLY</small>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <div class="col-lg-12">
-                            <div class="d-flex gap-2 justify-content-lg-end flex-wrap">
-                                <button class="btn btn-outline-info font-monospace" onclick="showCMEHistory()" style="padding: 0.5rem 0.8rem; letter-spacing: 0.5px; font-size: 0.85rem;">
-                                    <i class="bi bi-calendar-event me-1 me-md-2"></i><span class="d-none d-sm-inline">CME </span>LOGS
-                                </button>
-                                <button class="btn btn-danger-custom font-monospace" data-bs-toggle="modal" data-bs-target="#ingestModal" style="padding: 0.5rem 0.8rem; letter-spacing: 0.5px; font-size: 0.85rem;">
-                                    <i class="bi bi-cloud-upload me-1 me-md-2"></i>INGEST<span class="d-none d-sm-inline"> DATA</span>
-                                </button>
-                                <button class="btn btn-danger-custom font-monospace" onclick="runScript('train')" style="padding: 0.5rem 0.8rem; letter-spacing: 0.5px; font-size: 0.85rem;">
-                                    <i class="bi bi-cpu me-1 me-md-2"></i>RETRAIN<span class="d-none d-sm-inline"> CME MODEL</span>
-                                </button>
-                                <button class="btn btn-danger-custom font-monospace" onclick="runScript('train_kp')" style="padding: 0.5rem 0.8rem; letter-spacing: 0.5px; font-size: 0.85rem;">
-                                    <i class="bi bi-graph-up-arrow me-1 me-md-2"></i>RETRAIN<span class="d-none d-sm-inline"> KP MODEL</span>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
+        <!-- Scientist Operations Bar (RBAC protected) -->
+        <div class="obs-panel p-3 mb-3">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="obs-badge obs-badge-warning">
+                        <i class="bi bi-shield-lock-fill"></i> Scientist Operations
+                    </span>
+                    <span class="text-muted-slate small d-none d-md-inline">
+                        Manage CDF ingestion, CACTus catalogs, model retraining, and Kp calibration.
+                    </span>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-obs-secondary btn-sm" onclick="SolarWatch.showCMEHistory()">
+                        <i class="bi bi-journal-text me-1"></i> CME Event Registry
+                    </button>
+                    <button type="button" class="btn btn-obs-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#ingestModal">
+                        <i class="bi bi-cloud-upload me-1"></i> Ingest Data
+                    </button>
+                    <button type="button" class="btn btn-obs-ghost btn-sm" onclick="SolarWatch.runScript('train')">
+                        <i class="bi bi-cpu me-1"></i> Retrain CME Model
+                    </button>
+                    <button type="button" class="btn btn-obs-ghost btn-sm" onclick="SolarWatch.runScript('train_kp')">
+                        <i class="bi bi-graph-up-arrow me-1"></i> Retrain Kp Model
+                    </button>
                 </div>
             </div>
         </div>
         {% endif %}
 
-        <!-- Status Bar -->
-        <div class="row mb-4 g-3">
-            <div class="col-lg-9">
-                <div class="glass-panel p-2">
-                                        <div class="d-flex flex-wrap gap-2 w-100">
-                        <button id="btn-live" class="btn btn-custom active flex-fill" onclick="setTimeRange('live', this)" style="padding: 0.75rem; font-size: 0.9rem; border-color: var(--accent-green);">
-                            <i class="bi bi-broadcast me-1 me-md-2" style="color: var(--accent-green);"></i><span class="d-none d-sm-inline">LIVE</span> FEED
+        <!-- Timeframe & Stream Controls -->
+        <div class="obs-panel p-3 mb-3">
+            <div class="control-strip">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <div class="obs-segmented" role="group" aria-label="Telemetry timeframe">
+                        <button id="btn-live" type="button" class="obs-seg-btn is-live active" data-range="live" onclick="SolarWatch.setTimeRange('live', this)">
+                            <i class="bi bi-broadcast"></i> Live Feed
                         </button>
-                        <button id="btn-24h" class="btn btn-custom flex-fill" onclick="setTimeRange('24h', this)" style="padding: 0.75rem; font-size: 0.9rem;">
-                            <i class="bi bi-clock me-1 me-md-2"></i><span class="d-none d-sm-inline">T-</span>24H
+                        <button id="btn-24h" type="button" class="obs-seg-btn" data-range="24h" onclick="SolarWatch.setTimeRange('24h', this)">
+                            24 Hours
                         </button>
-                        <button class="btn btn-custom flex-fill" onclick="setTimeRange('7d', this)" style="padding: 0.75rem; font-size: 0.9rem;">
-                            <i class="bi bi-calendar-week me-1 me-md-2"></i><span class="d-none d-sm-inline">T-</span>7D
+                        <button type="button" class="obs-seg-btn" data-range="7d" onclick="SolarWatch.setTimeRange('7d', this)">
+                            7 Days
                         </button>
-                        <button class="btn btn-custom flex-fill" onclick="setTimeRange('30d', this)" style="padding: 0.75rem; font-size: 0.9rem;">
-                            <i class="bi bi-calendar-month me-1 me-md-2"></i><span class="d-none d-sm-inline">T-</span>30D
+                        <button type="button" class="obs-seg-btn" data-range="30d" onclick="SolarWatch.setTimeRange('30d', this)">
+                            30 Days
                         </button>
-                        <button class="btn btn-custom flex-fill" onclick="setTimeRange('all', this)" style="padding: 0.75rem; font-size: 0.9rem;">
-                            <i class="bi bi-database me-1 me-md-2"></i><span class="d-none d-sm-inline">FULL </span>HIST
+                        <button type="button" class="obs-seg-btn" data-range="all" onclick="SolarWatch.setTimeRange('all', this)">
+                            Full History
                         </button>
+                    </div>
+
+                    <button id="btn-live-pause" type="button" class="btn btn-obs-ghost btn-sm" onclick="SolarWatch.toggleLivePause()">
+                        <i class="bi bi-pause-fill"></i> Pause
+                    </button>
+                </div>
+
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <span id="live-indicator" class="obs-badge obs-badge-nominal">
+                        <span class="status-dot nominal live-pulse"></span> Live 3s
+                    </span>
+                    <span id="strip-window-span" class="font-mono small text-muted-slate">Window loading...</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Primary 4 Equal-Height KPI Cards -->
+        <div class="row g-3 mb-3">
+            <!-- KPI 1: Solar Wind Speed -->
+            <div class="col-sm-6 col-xl-3">
+                <div class="kpi-card">
+                    <div>
+                        <div class="kpi-top mb-2">
+                            <span class="kpi-title" title="Proton bulk velocity at Lagrange Point L1. Speeds above 450 km/s often accompany CME ejecta or high-speed streams.">
+                                Solar Wind Speed <i class="bi bi-info-circle"></i>
+                            </span>
+                            <span id="metric-speed-badge" class="obs-badge obs-badge-neutral">—</span>
+                        </div>
+                        <div class="kpi-value-row">
+                            <span id="metric-speed" class="kpi-value">—</span>
+                            <span class="kpi-unit">km/s</span>
+                        </div>
+                    </div>
+                    <div class="kpi-meta">
+                        <span id="metric-speed-context">Latest reading</span>
+                        <span id="metric-speed-peak" class="font-mono text-secondary-slate">Peak — km/s</span>
                     </div>
                 </div>
             </div>
-            <div class="col-lg-3">
-                <div class="glass-panel p-3 h-100 d-flex align-items-center justify-content-center">
-                    <div class="text-center w-100">
-                        <div class="d-flex align-items-center justify-content-center gap-2">
-                            <i class="bi bi-activity" style="color: var(--accent-green); font-size: 1.2rem;"></i>
-                            <div>
-                                <div class="text-secondary small font-monospace mb-1" style="font-size: 0.7rem; letter-spacing: 1px;">SYSTEM STATUS</div>
-                                <div class="text-success fw-bold font-monospace" style="font-size: 1.1rem; letter-spacing: 2px;">NOMINAL</div>
+
+            <!-- KPI 2: Current / Peak Kp -->
+            <div class="col-sm-6 col-xl-3">
+                <div class="kpi-card">
+                    <div>
+                        <div class="kpi-top mb-2">
+                            <span class="kpi-title" title="Planetary geomagnetic disturbance index (0 to 9). Values of 5.0 or higher correspond to NOAA G1–G5 geomagnetic storms.">
+                                Planetary Kp Index <i class="bi bi-info-circle"></i>
+                            </span>
+                            <span id="metric-kp-gscale" class="obs-badge obs-badge-neutral">—</span>
+                        </div>
+                        <div class="kpi-value-row">
+                            <span id="metric-kp" class="kpi-value">—</span>
+                            <span class="kpi-unit">Kp (0–9)</span>
+                        </div>
+                    </div>
+                    <div class="kpi-meta">
+                        <span id="metric-kp-context">Latest reading</span>
+                        <span id="metric-kp-source" class="font-mono text-secondary-slate">—</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- KPI 3: 6-Hour Kp Forecast + Actions -->
+            <div class="col-sm-6 col-xl-3">
+                <div class="kpi-card">
+                    <div>
+                        <div class="kpi-top mb-2">
+                            <span class="kpi-title" title="LSTM neural network + physics forecast of Kp index for the next 1 to 6 hours.">
+                                Kp Forecast (+1h) <i class="bi bi-info-circle"></i>
+                            </span>
+                            <span id="metric-forecast-gscale" class="obs-badge obs-badge-neutral">—</span>
+                        </div>
+                        <div class="kpi-value-row">
+                            <span id="metric-forecast" class="kpi-value">—</span>
+                            <span class="kpi-unit">Kp</span>
+                            <span id="metric-forecast-peak" class="font-mono small text-muted-slate ms-auto">6h Peak: —</span>
+                        </div>
+                        <div id="forecast-reason" class="small text-secondary-slate mt-2" style="font-size: 0.78rem; line-height: 1.35;">
+                            Loading forecast summary...
+                        </div>
+                    </div>
+                    <div class="kpi-meta">
+                        <button id="btn-notify-admin" type="button" class="btn btn-sm btn-outline-danger py-1 px-2" style="font-size: 0.76rem;" onclick="SolarWatch.notifyAuthorities()">
+                            <i class="bi bi-bell-fill me-1"></i> Notify
+                        </button>
+                        {% if user.is_scientist() %}
+                        <button type="button" class="btn btn-sm btn-outline-warning py-1 px-2" style="font-size: 0.76rem;" data-bs-toggle="modal" data-bs-target="#feedbackModal">
+                            <i class="bi bi-pencil-square me-1"></i> Correct Kp
+                        </button>
+                        {% else %}
+                        <span class="small text-muted-slate">6h LSTM horizon</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- KPI 4: Storm Periods & DB Alerts -->
+            <div class="col-sm-6 col-xl-3">
+                <div class="kpi-card">
+                    <div>
+                        <div class="kpi-top mb-2">
+                            <span class="kpi-title" title="Count of observations in this window with Kp >= 5.0 (storm level), plus persisted alerts in PostgreSQL.">
+                                Storm Periods (Kp &ge; 5) <i class="bi bi-info-circle"></i>
+                            </span>
+                            <i class="bi bi-shield-exclamation text-danger"></i>
+                        </div>
+                        <div class="kpi-value-row">
+                            <span id="metric-alerts" class="kpi-value" style="color: var(--status-alert);">0</span>
+                            <span class="kpi-unit">samples</span>
+                        </div>
+                    </div>
+                    <div class="kpi-meta">
+                        <span id="metric-elevated-count">0 active (Kp 4–4.9)</span>
+                        <span id="metric-db-alerts-total" class="font-mono text-secondary-slate">0 total DB alerts</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Secondary Physics & Model Quick Strip -->
+        <div class="physics-strip mb-4">
+            <div class="physics-chip">
+                <span class="small text-muted-slate">Peak Dynamic Pressure (P<sub>dyn</sub>)</span>
+                <span id="strip-pdyn-max" class="font-mono small fw-semibold text-light">— nPa</span>
+            </div>
+            <div class="physics-chip">
+                <span class="small text-muted-slate">Mean Proton Density</span>
+                <span id="strip-density-avg" class="font-mono small fw-semibold text-light">— p/cm³</span>
+            </div>
+            <div class="physics-chip">
+                <span class="small text-muted-slate">Latest Thermal Speed</span>
+                <span id="strip-thermal-latest" class="font-mono small fw-semibold text-light">— km/s</span>
+            </div>
+            <div class="physics-chip">
+                <span class="small text-muted-slate">Live LSTM Benchmark</span>
+                <span id="strip-model-acc" class="font-mono small fw-semibold" style="color: var(--status-nominal);">Loading...</span>
+            </div>
+        </div>
+
+        <!-- Primary Telemetry & Forecast Workspace (8 cols + 4 cols) -->
+        <div class="row g-4 mb-4">
+            <!-- Left 8 Columns: Core Time-Series Charts & Event Log -->
+            <div class="col-lg-8 d-flex flex-column gap-4">
+
+                <!-- Chart 1: Kp Index vs Solar Wind Speed -->
+                <section class="obs-panel">
+                    <div class="obs-panel-header">
+                        <div>
+                            <h2 class="obs-panel-title">
+                                <i class="bi bi-activity" style="color: var(--plasma-sky);"></i>
+                                Geomagnetic Kp Index &amp; Solar Wind Speed
+                            </h2>
+                            <p class="obs-panel-subtitle">
+                                Green/amber/coral bars show geomagnetic Kp (0–9); sky-blue line tracks L1 proton speed (km/s).
+                            </p>
+                        </div>
+                    </div>
+                    <div class="chart-wrap">
+                        <div id="liveKpChart" style="width: 100%; height: 320px;"></div>
+                    </div>
+                </section>
+
+                <!-- Chart 2: Plasma Dynamics (Switchable Modes) -->
+                <section class="obs-panel">
+                    <div class="obs-panel-header flex-wrap">
+                        <div>
+                            <h2 class="obs-panel-title">
+                                <i class="bi bi-tsunami" style="color: var(--plasma-violet);"></i>
+                                L1 Solar Wind Plasma Dynamics
+                            </h2>
+                            <p class="obs-panel-subtitle">
+                                Switch between Density &amp; Dynamic Pressure shocks or Thermal Speed &amp; Alpha/Proton CME driver ratio.
+                            </p>
+                        </div>
+                        <div class="obs-segmented">
+                            <button type="button" class="obs-seg-btn plasma-mode-btn active" onclick="SolarWatch.setPlasmaMode('pressure', this)">
+                                Density &amp; Pressure
+                            </button>
+                            <button type="button" class="obs-seg-btn plasma-mode-btn" onclick="SolarWatch.setPlasmaMode('thermal', this)">
+                                Thermal &amp; &alpha;/p Ratio
+                            </button>
+                        </div>
+                    </div>
+                    <div class="chart-wrap">
+                        <div id="plasmaChart" style="width: 100%; height: 280px;"></div>
+                    </div>
+                </section>
+
+                <!-- Event, Alert & Pipeline Log Center -->
+                <section class="obs-panel overflow-hidden">
+                    <div class="obs-panel-header flex-wrap">
+                        <div>
+                            <h2 class="obs-panel-title">
+                                <i class="bi bi-exclamation-triangle" style="color: var(--solar-amber);"></i>
+                                Event, Alert &amp; Pipeline Log Center
+                            </h2>
+                            <p class="obs-panel-subtitle">
+                                Real-time stream spikes, persisted PostgreSQL storm alerts, and background script execution logs.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="obs-tabs" role="tablist">
+                        <button class="obs-tab-btn active" data-bs-toggle="tab" data-bs-target="#tab-anomalies" type="button" role="tab">
+                            Stream Anomalies <span id="anomaly-badge-count" class="obs-badge obs-badge-neutral">0</span>
+                        </button>
+                        <button class="obs-tab-btn" data-bs-toggle="tab" data-bs-target="#tab-db-alerts" type="button" role="tab" onclick="SolarWatch.loadAlerts()">
+                            DB Storm Alerts <span id="db-alerts-badge-count" class="obs-badge obs-badge-neutral">0</span>
+                        </button>
+                        <button class="obs-tab-btn" data-bs-toggle="tab" data-bs-target="#tab-syslogs" type="button" role="tab" onclick="SolarWatch.loadSystemLogs()">
+                            System Logs <span id="syslogs-badge-count" class="obs-badge obs-badge-neutral">0</span>
+                        </button>
+                    </div>
+
+                    <div class="tab-content">
+                        <!-- Tab 1: Stream Anomalies -->
+                        <div class="tab-pane fade show active" id="tab-anomalies" role="tabpanel">
+                            <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom border-secondary border-opacity-25 bg-black bg-opacity-10">
+                                <span class="small text-muted-slate">Filter anomalies in current telemetry slice:</span>
+                                <div class="obs-segmented">
+                                    <button type="button" class="obs-seg-btn anomaly-filter-btn active" onclick="SolarWatch.setAnomalyFilter('ALL', this)">All</button>
+                                    <button type="button" class="obs-seg-btn anomaly-filter-btn" onclick="SolarWatch.setAnomalyFilter('HIGH', this)">High</button>
+                                    <button type="button" class="obs-seg-btn anomaly-filter-btn" onclick="SolarWatch.setAnomalyFilter('ELEVATED', this)">Elevated</button>
+                                </div>
+                            </div>
+                            <div class="table-responsive" style="max-height: 310px;">
+                                <table class="obs-table">
+                                    <thead class="sticky-top">
+                                        <tr>
+                                            <th>Time (UTC)</th>
+                                            <th>Severity</th>
+                                            <th>Trigger</th>
+                                            <th>Measurement</th>
+                                            <th>Interpretation</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="alert-table-body">
+                                        <tr><td colspan="5" class="text-center text-muted-slate py-4">Waiting for telemetry...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Tab 2: DB Alerts -->
+                        <div class="tab-pane fade" id="tab-db-alerts" role="tabpanel">
+                            <div class="table-responsive" style="max-height: 345px;">
+                                <table class="obs-table">
+                                    <thead class="sticky-top">
+                                        <tr>
+                                            <th>Timestamp (UTC)</th>
+                                            <th>Severity</th>
+                                            <th>Source</th>
+                                            <th>Message</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="db-alerts-body">
+                                        <tr><td colspan="4" class="text-center text-muted-slate py-4">Loading database alerts...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Tab 3: System Logs -->
+                        <div class="tab-pane fade" id="tab-syslogs" role="tabpanel">
+                            <div class="d-flex justify-content-end px-3 py-2 border-bottom border-secondary border-opacity-25">
+                                <button type="button" class="btn btn-obs-ghost btn-sm" onclick="SolarWatch.loadSystemLogs()">
+                                    <i class="bi bi-arrow-clockwise me-1"></i> Refresh logs
+                                </button>
+                            </div>
+                            <div class="table-responsive" style="max-height: 305px;">
+                                <table class="obs-table">
+                                    <thead class="sticky-top">
+                                        <tr>
+                                            <th>Timestamp (UTC)</th>
+                                            <th>Service</th>
+                                            <th>Status</th>
+                                            <th>Details</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="system-logs-body">
+                                        <tr><td colspan="4" class="text-center text-muted-slate py-4">Loading system logs...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Right 4 Columns: 6h Forecast + Latest Parameter Snapshot + Rolling Feed -->
+            <div class="col-lg-4 d-flex flex-column gap-4">
+
+                <!-- 6-Hour Forecast Panel -->
+                <section class="obs-panel">
+                    <div class="obs-panel-header">
+                        <div>
+                            <h2 class="obs-panel-title">
+                                <i class="bi bi-stars" style="color: var(--solar-amber);"></i>
+                                6-Hour Kp Forecast Horizon
+                            </h2>
+                            <p id="fc-model-mode" class="obs-panel-subtitle">LSTM 24h + Physics Blend</p>
+                        </div>
+                    </div>
+                    <div class="chart-wrap">
+                        <div id="forecastKpChart" style="width: 100%; height: 245px;"></div>
+                    </div>
+                    <div class="px-3 pb-3">
+                        <div class="driver-grid">
+                            <div class="driver-cell">
+                                <div class="text-muted-slate" style="font-size: 0.72rem;">Speed (6h &Delta;)</div>
+                                <div id="fc-driver-speed" class="font-mono small fw-semibold text-light">—</div>
+                            </div>
+                            <div class="driver-cell">
+                                <div class="text-muted-slate" style="font-size: 0.72rem;">Current Density</div>
+                                <div id="fc-driver-density" class="font-mono small fw-semibold text-light">—</div>
+                            </div>
+                            <div class="driver-cell">
+                                <div class="text-muted-slate" style="font-size: 0.72rem;">Dynamic Pressure</div>
+                                <div id="fc-driver-pdyn" class="font-mono small fw-semibold text-light">—</div>
+                            </div>
+                            <div class="driver-cell">
+                                <div class="text-muted-slate" style="font-size: 0.72rem;">Storm Threshold</div>
+                                <div class="font-mono small fw-semibold" style="color: var(--solar-amber);">Kp &ge; 5.0 (G1)</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Latest Parameter Readout -->
+                <section class="obs-panel">
+                    <div class="obs-panel-header">
+                        <div>
+                            <h2 class="obs-panel-title">
+                                <i class="bi bi-sliders" style="color: var(--plasma-sky);"></i>
+                                Latest Parameter Readout
+                            </h2>
+                            <p class="obs-panel-subtitle">Most recent telemetry sample</p>
+                        </div>
+                        <div id="raw-status"><span class="obs-badge obs-badge-neutral">—</span></div>
+                    </div>
+                    <div class="p-3">
+                        <div class="driver-grid">
+                            <div class="driver-cell">
+                                <div class="text-muted-slate" style="font-size: 0.73rem;">Proton Speed</div>
+                                <div id="raw-speed" class="font-mono fw-semibold text-info">—</div>
+                            </div>
+                            <div class="driver-cell">
+                                <div class="text-muted-slate" style="font-size: 0.73rem;">Proton Density</div>
+                                <div id="raw-density" class="font-mono fw-semibold" style="color: var(--plasma-violet);">—</div>
+                            </div>
+                            <div class="driver-cell">
+                                <div class="text-muted-slate" style="font-size: 0.73rem;">Thermal Speed</div>
+                                <div id="raw-temp" class="font-mono fw-semibold text-warning">—</div>
+                            </div>
+                            <div class="driver-cell">
+                                <div class="text-muted-slate" style="font-size: 0.73rem;">Dynamic Pressure</div>
+                                <div id="raw-pdyn" class="font-mono fw-semibold text-light">—</div>
+                            </div>
+                            <div class="driver-cell">
+                                <div class="text-muted-slate" style="font-size: 0.73rem;">&alpha; / Proton Ratio</div>
+                                <div id="raw-alpha" class="font-mono fw-semibold text-light">—</div>
+                            </div>
+                            <div class="driver-cell">
+                                <div class="text-muted-slate" style="font-size: 0.73rem;">Kp Index</div>
+                                <div id="raw-kp" class="font-mono fw-semibold text-light">—</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Rolling Recent 10 Samples -->
+                    <div class="border-top border-secondary border-opacity-25">
+                        <div class="px-3 py-2 small text-muted-slate fw-semibold">Recent Stream Samples (UTC)</div>
+                        <div class="table-responsive" style="max-height: 290px;">
+                            <table class="obs-table">
+                                <thead class="sticky-top">
+                                    <tr>
+                                        <th>Time</th>
+                                        <th>Speed</th>
+                                        <th>Dens</th>
+                                        <th>P<sub>dyn</sub></th>
+                                        <th>&alpha;/p</th>
+                                        <th>Kp</th>
+                                        <th>Scale</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="rolling-feed-body">
+                                    <tr><td colspan="7" class="text-center text-muted-slate py-3">Waiting for samples...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <!-- Analytics & Model Intelligence Hub -->
+        <section class="obs-panel overflow-hidden">
+            <div class="obs-panel-header flex-wrap">
+                <div>
+                    <h2 class="section-heading">
+                        <i class="bi bi-bar-chart-steps me-2" style="color: var(--plasma-sky);"></i>
+                        Solar Wind Physics, ML Benchmarks &amp; Data Fusion Analytics
+                    </h2>
+                    <p class="obs-panel-subtitle">
+                        Explore telemetry phase regimes, 5-model benchmark accuracy, 1h–6h forecast decay, and multi-mission fusion coverage.
+                    </p>
+                </div>
+            </div>
+
+            <div class="obs-tabs" role="tablist">
+                <button class="obs-tab-btn active" data-bs-toggle="tab" data-bs-target="#hub-physics" type="button" role="tab" onclick="SolarWatch.handleTabSwitch('physics')">
+                    <i class="bi bi-bullseye"></i> Telemetry Regimes &amp; Severity
+                </button>
+                <button class="obs-tab-btn" data-bs-toggle="tab" data-bs-target="#hub-models" type="button" role="tab" onclick="SolarWatch.handleTabSwitch('models')">
+                    <i class="bi bi-cpu"></i> 5-Model Benchmarks &amp; 6h Horizon
+                </button>
+                <button class="obs-tab-btn" data-bs-toggle="tab" data-bs-target="#hub-fusion" type="button" role="tab" onclick="SolarWatch.handleTabSwitch('fusion')">
+                    <i class="bi bi-layers"></i> Data Fusion &amp; Research Figures
+                </button>
+            </div>
+
+            <div class="tab-content p-3 p-md-4">
+                <!-- Hub Tab 1: Telemetry Regimes -->
+                <div class="tab-pane fade show active" id="hub-physics" role="tabpanel">
+                    <div class="row g-4">
+                        <div class="col-lg-7">
+                            <div class="obs-panel-elevated p-3 h-100">
+                                <div class="mb-2">
+                                    <h3 class="h6 fw-semibold mb-1">Solar Wind Speed vs Proton Density Regime</h3>
+                                    <p class="text-muted-slate small mb-0">Each point is colored by Kp intensity; high-speed (&gt;450 km/s) and dense plasma sheaths cluster in storm regimes.</p>
+                                </div>
+                                <div id="phaseScatterChart" style="width: 100%; height: 310px;"></div>
+                            </div>
+                        </div>
+                        <div class="col-lg-5">
+                            <div class="obs-panel-elevated p-3 h-100">
+                                <div class="mb-2">
+                                    <h3 class="h6 fw-semibold mb-1">Geomagnetic Severity Breakdown</h3>
+                                    <p class="text-muted-slate small mb-0">Distribution of NOAA storm categories across the currently loaded telemetry window.</p>
+                                </div>
+                                <div id="kpDistributionChart" style="width: 100%; height: 310px;"></div>
                             </div>
                         </div>
                     </div>
                 </div>
-            </div>
-        </div>
 
-                <!-- Metric Cards -->
-        <div class="row g-4 mb-4">
-            <div class="col-lg-3 col-md-6">
-                <div class="glass-panel metric-card">
-                                        <div class="d-flex justify-content-between align-items-start mb-3" title="Solar Wind Speed measures the velocity of charged particles from the sun. High speed increases risk of geomagnetic disturbances.">
-                        <div class="metric-label">Solar Wind Speed <i class="bi bi-info-circle ms-1"></i></div>
-                        <i class="bi bi-wind" style="font-size: 1.5rem; color: var(--accent-blue); opacity: 0.5;"></i>
-                    </div>
-                    <div class="metric-value">
-                        <span class="small" id="metric-speed-context" style="color: var(--accent-cyan); font-family: 'Share Tech Mono'; letter-spacing: 1px; font-size: 0.7rem;">LATEST</span><br>
-                        <span id="metric-speed" class="text-white">---</span> 
-                        <span class="unit">km/s</span>
-                    </div>
-                </div>
-            </div>
-            <div class="col-lg-3 col-md-6">
-                <div class="glass-panel metric-card safe" id="card-kp">
-                                        <div class="d-flex justify-content-between align-items-start mb-3" title="Kp Index is a scale from 0 to 9 quantifying disturbances in the Earth's magnetic field. Values 5 or above indicate a geomagnetic storm.">
-                        <div class="metric-label">Current Kp Index <i class="bi bi-info-circle ms-1"></i></div>
-                        <i class="bi bi-activity" style="font-size: 1.5rem; color: var(--accent-gold); opacity: 0.5;"></i>
-                    </div>
-                    <div class="metric-value">
-                        <span class="small" id="metric-kp-context" style="color: var(--accent-gold); font-family: 'Share Tech Mono'; letter-spacing: 1px; font-size: 0.7rem;">LATEST</span><br>
-                        <span id="metric-kp" class="text-white">---</span> 
-                        <span class="unit">Kp</span>
-                    </div>
-                </div>
-            </div>
-            <div class="col-lg-3 col-md-6">
-                <div class="glass-panel metric-card danger">
-                                        <div class="d-flex justify-content-between align-items-start mb-3" title="AI prediction of Kp Index for the next hour based on solar wind and density trends.">
-                        <div class="metric-label">Kp Prediction (+1H) <i class="bi bi-info-circle ms-1"></i></div>
-                        <i class="bi bi-graph-up-arrow" style="font-size: 1.5rem; color: var(--accent-red); opacity: 0.5;"></i>
-                    </div>
-                    <div class="metric-value">
-                        <span id="metric-forecast" class="text-white">---</span>
-                    </div>
-                    <div class="mt-2 text-warning small" style="font-size: 0.75rem; min-height: 2em;" id="forecast-reason">Loading prediction reason...</div>
-                    <button class="btn btn-sm btn-danger w-100 mt-2 font-monospace" style="font-size: 0.75rem; letter-spacing: 1px;" id="btn-notify-admin" onclick="notifyAuthorities()">
-                        <i class="bi bi-envelope-exclamation me-1"></i>NOTIFY AUTHORITIES
-                    </button>
-                    {% if user.is_scientist() %}
-                    <button class="btn btn-sm btn-outline-warning w-100 mt-3 font-monospace" style="font-size: 0.75rem; letter-spacing: 1px;" data-bs-toggle="modal" data-bs-target="#feedbackModal">
-                        <i class="bi bi-pencil me-1"></i>CORRECT KP
-                    </button>
-                    {% endif %}
-                </div>
-            </div>
-            <div class="col-lg-3 col-md-6">
-                <div class="glass-panel metric-card success" id="card-alerts">
-                                        <div class="d-flex justify-content-between align-items-start mb-3" title="Number of detected periods where Kp index reached or exceeded 5, indicating a storm event impacting power and radio.">
-                        <div class="metric-label">Geomagnetic Storms <i class="bi bi-info-circle ms-1"></i></div>
-                        <i class="bi bi-shield-exclamation" style="font-size: 1.5rem; color: var(--accent-green); opacity: 0.5;"></i>
-                    </div>
-                    <div class="metric-value text-danger">
-                        <span id="metric-alerts">0</span>
-                    </div>
-                </div>
-            </div>
-        </div>
+                <!-- Hub Tab 2: 5-Model Benchmarks -->
+                <div class="tab-pane fade" id="hub-models" role="tabpanel">
+                    <div class="row g-4 mb-4">
+                        <div class="col-lg-6">
+                            <div class="obs-panel-elevated p-3 h-100">
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                    <div>
+                                        <h3 class="h6 fw-semibold mb-0">5-Model Kp Forecast Benchmark</h3>
+                                        <small class="text-muted-slate">Trained on 34 fused L1 plasma features</small>
+                                    </div>
+                                    <div class="obs-segmented">
+                                        <button type="button" class="obs-seg-btn bench-mode-btn active" onclick="SolarWatch.setBenchmarkMetric('accuracy', this)">Accuracy %</button>
+                                        <button type="button" class="obs-seg-btn bench-mode-btn" onclick="SolarWatch.setBenchmarkMetric('error', this)">RMSE / MAE / R&sup2;</button>
+                                    </div>
+                                </div>
+                                <div id="modelComparisonChart" style="width: 100%; height: 300px;"></div>
+                            </div>
+                        </div>
 
-        <!-- Model Performance Row -->
-        <div class="row g-4 mb-4">
-            <div class="col-lg-4 col-md-6">
-                <div class="glass-panel metric-card" style="border-left: 4px solid var(--accent-purple);">
-                    <div class="d-flex justify-content-between align-items-start mb-3" title="Best model prediction accuracy from the model comparison pipeline.">
-                        <div class="metric-label">Best Model Accuracy <i class="bi bi-info-circle ms-1"></i></div>
-                        <i class="bi bi-bullseye" style="font-size: 1.5rem; color: var(--accent-purple); opacity: 0.5;"></i>
+                        <div class="col-lg-6">
+                            <div class="obs-panel-elevated p-3 h-100">
+                                <div class="mb-2">
+                                    <h3 class="h6 fw-semibold mb-0">Live Dashboard LSTM: 1h–6h Horizon Performance</h3>
+                                    <small class="text-muted-slate">Multi-step accuracy (&plusmn;1 Kp) and R&sup2; across all 6 forecast hours</small>
+                                </div>
+                                <div id="horizonMetricsChart" style="width: 100%; height: 300px;"></div>
+                            </div>
+                        </div>
                     </div>
-                    <div class="metric-value">
-                        <span class="small" style="color: var(--accent-purple); font-family: 'Share Tech Mono'; letter-spacing: 1px; font-size: 0.7rem;">±1 Kp TOLERANCE</span><br>
-                        <span id="metric-accuracy" class="text-white">---</span>
-                        <span class="unit">%</span>
-                    </div>
-                    <div class="mt-2 small" style="color: var(--text-muted); font-size: 0.7rem;" id="metric-accuracy-model">Loading...</div>
-                </div>
-            </div>
-            <div class="col-lg-4 col-md-6">
-                <div class="glass-panel metric-card" style="border-left: 4px solid var(--accent-cyan);">
-                    <div class="d-flex justify-content-between align-items-start mb-3" title="R-squared score indicates how well the model explains variance in Kp index.">
-                        <div class="metric-label">Best R² Score <i class="bi bi-info-circle ms-1"></i></div>
-                        <i class="bi bi-graph-up" style="font-size: 1.5rem; color: var(--accent-cyan); opacity: 0.5;"></i>
-                    </div>
-                    <div class="metric-value">
-                        <span id="metric-r2" class="text-white">---</span>
-                    </div>
-                    <div class="mt-2 small" style="color: var(--text-muted); font-size: 0.7rem;" id="metric-r2-model">Loading...</div>
-                </div>
-            </div>
-            <div class="col-lg-4 col-md-6">
-                <div class="glass-panel metric-card" style="border-left: 4px solid var(--accent-gold);">
-                    <div class="d-flex justify-content-between align-items-start mb-3" title="Number of engineered features used by the prediction models after data fusion.">
-                        <div class="metric-label">Fused Features <i class="bi bi-info-circle ms-1"></i></div>
-                        <i class="bi bi-layers" style="font-size: 1.5rem; color: var(--accent-gold); opacity: 0.5;"></i>
-                    </div>
-                    <div class="metric-value">
-                        <span id="metric-features" class="text-white">---</span>
-                    </div>
-                    <div class="mt-2 small" style="color: var(--text-muted); font-size: 0.7rem;">Data Fusion + Feature Engineering</div>
-                </div>
-            </div>
-        </div>
 
-        <!-- Main Dashboard Grid -->
-        <div class="row g-4">
-            <!-- Left: Charts -->
-            <div class="col-lg-8">
-                <!-- Data Loading Overlay -->
-                <div id="chart-loader" style="display:none; position: absolute; z-index: 10; width: 100%; height: 100%; background: rgba(0,0,0,0.5); backdrop-filter: blur(2px); text-align: center; padding-top: 100px;">
-                    <div class="spinner-border text-info" role="status"></div>
-                    <div class="text-info mt-2 small font-monospace">FETCHING TELEMETRY...</div>
+                    <div class="row g-4">
+                        <div class="col-lg-8">
+                            <div class="obs-panel overflow-hidden">
+                                <div class="px-3 py-2 border-bottom border-secondary border-opacity-25 small fw-semibold">
+                                    Benchmark Metrics Table
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="obs-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Architecture</th>
+                                                <th>RMSE</th>
+                                                <th>MAE</th>
+                                                <th>R&sup2;</th>
+                                                <th>&plusmn;0.5 Kp</th>
+                                                <th>&plusmn;1.0 Kp</th>
+                                                <th>&plusmn;1.5 Kp</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="benchmark-table-body">
+                                            <tr><td colspan="7" class="text-center text-muted-slate py-3">Loading model benchmarks...</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-4 d-flex flex-column gap-3">
+                            <div class="obs-panel-elevated p-3">
+                                <div class="small fw-semibold mb-2">Static OMNI2 vs Live DSCOVR Evaluation</div>
+                                <div class="d-flex justify-content-between small py-1 border-bottom border-secondary border-opacity-25">
+                                    <span class="text-muted-slate">Static OMNI2 (LSTM):</span>
+                                    <span id="lvs-static-lstm" class="font-mono text-light">—</span>
+                                </div>
+                                <div class="d-flex justify-content-between small py-1 pt-2">
+                                    <span class="text-muted-slate">Live DSCOVR (XGBoost):</span>
+                                    <span id="lvs-live-xgb" class="font-mono text-light">—</span>
+                                </div>
+                            </div>
+
+                            <div class="obs-panel-elevated p-3">
+                                <div class="small fw-semibold mb-2">Live 24h LSTM Engineered Features (12)</div>
+                                <div id="dashboard-features-list" class="d-flex flex-wrap gap-1">
+                                    <span class="text-muted-slate small">Loading...</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
-                                
-                <div class="glass-panel chart-container mb-4 position-relative">
-                    <div class="d-flex justify-content-between">
-                        <h6 class="text-info font-monospace small mb-2"><i class="bi bi-broadcast me-2"></i>telemetry.stream: KP INDEX vs SOLAR WIND SPEED</h6>
-                        <span class="badge bg-success" id="live-indicator">LIVE  &#9679;</span>
+                <!-- Hub Tab 3: Data Fusion & Pre-generated Plots -->
+                <div class="tab-pane fade" id="hub-fusion" role="tabpanel">
+                    <div class="row g-3 mb-4">
+                        <div class="col-6 col-md-3">
+                            <div class="obs-panel-elevated p-3">
+                                <div class="small text-muted-slate">Aditya-L1 SWIS Records</div>
+                                <div id="fusion-aditya-count" class="font-mono h5 fw-bold mb-0 mt-1 text-warning">—</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="obs-panel-elevated p-3">
+                                <div class="small text-muted-slate">DSCOVR / OMNI2 Records</div>
+                                <div id="fusion-dscovr-count" class="font-mono h5 fw-bold mb-0 mt-1 text-info">—</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="obs-panel-elevated p-3">
+                                <div class="small text-muted-slate">Geomagnetic Kp Records</div>
+                                <div id="fusion-kp-count" class="font-mono h5 fw-bold mb-0 mt-1" style="color: var(--status-nominal);">—</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="obs-panel-elevated p-3">
+                                <div class="small text-muted-slate">Fused Hourly Matrix</div>
+                                <div class="font-mono h5 fw-bold mb-0 mt-1 text-light">
+                                    <span id="fusion-total-rows">—</span> &times; <span id="fusion-total-features">—</span>
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                    <div id="liveKpChart" style="width:100%; height:300px;"></div>
-                </div>
-                
-                <div class="glass-panel chart-container mb-4 position-relative">
-                    <div class="d-flex justify-content-between">
-                        <h6 class="text-info font-monospace small mb-2"><i class="bi bi-water me-2"></i>telemetry.stream: PROTON DENSITY vs THERMAL SPEED</h6>
+
+                    <div class="row g-4 mb-4">
+                        <div class="col-lg-6">
+                            <div class="obs-panel-elevated p-3 h-100">
+                                <h3 class="h6 fw-semibold mb-1">Multi-Mission Hourly Coverage &amp; Overlaps</h3>
+                                <p class="text-muted-slate small mb-2">Unique observation hours per mission and synchronized intersection periods.</p>
+                                <div id="fusionCoverageChart" style="width: 100%; height: 290px;"></div>
+                            </div>
+                        </div>
+                        <div class="col-lg-6">
+                            <div class="obs-panel-elevated p-3 h-100">
+                                <h3 class="h6 fw-semibold mb-1">Missing Data Imputation (Before vs After)</h3>
+                                <p class="text-muted-slate small mb-2">4h linear interpolation + 12h steady-state forward fill + median fallback.</p>
+                                <div id="imputationChart" style="width: 100%; height: 290px;"></div>
+                            </div>
+                        </div>
                     </div>
-                    <div id="plasmaChart" style="width:100%; height:250px;"></div>
-                </div>
 
-                <div class="glass-panel p-3 mb-4">
-                     <h6 class="text-info font-monospace small mb-3"><i class="bi bi-list-columns-reverse me-2"></i>RAW PARAMETER FEED (LATEST)</h6>
-                     <div class="table-responsive">
-                         <table class="table table-dark table-sm table-custom mb-0 font-monospace text-center">
-                             <thead>
-                                 <tr>
-                                     <th>SPEED (km/s)</th>
-                                     <th>DENSITY (p/cm³)</th>
-                                     <th>TEMP (eV)</th>
-                                     <th>KP INDEX</th>
-                                     <th>STATUS</th>
-                                 </tr>
-                             </thead>
-                             <tbody>
-                                 <tr>
-                                     <td id="raw-speed" class="text-info">---</td>
-                                     <td id="raw-density" class="text-warning">---</td>
-                                     <td id="raw-temp" class="text-danger">---</td>
-                                     <td id="raw-kp">---</td>
-                                     <td id="raw-status">---</td>
-                                 </tr>
-                             </tbody>
-                         </table>
-                     </div>
-                </div>
-
-
-                
-                <div class="glass-panel chart-container mb-4">
-                     <h6 class="text-warning font-monospace small mb-2"><i class="bi bi-cpu me-2"></i>PREDICTIVE MODEL: KP INDEX (NEXT 6 HOURS)</h6>
-                    <div id="forecastKpChart" style="width:100%; height:250px;"></div>
-                </div>
-
-                <!-- Right: Event Log & Anomalies -->
-            <div class="col-lg-12 mt-4">
-                <div class="glass-panel p-0 overflow-hidden d-flex flex-column">
-                    <div class="p-3 border-bottom border-dark bg-dark bg-opacity-50">
-                        <h6 class="m-0 text-info font-monospace"><i class="bi bi-exclamation-triangle me-2"></i>EVENT LOG</h6>
-                    </div>
-                    <div class="table-responsive flex-grow-1">
-                        <table class="table table-dark table-hover table-custom mb-0">
-                                                        <thead>
-                                <tr>
-                                    <th>TIME (UTC)</th>
-                                    <th>SEVERITY</th>
-                                    <th>TRIGGER PARAMETER</th>
-                                    <th>MEASUREMENT</th>
-                                    <th>NOTES</th>
-                                </tr>
-                            </thead>
-                            <tbody id="alert-table-body">
-                                <!-- JS Populated -->
-                            </tbody>
-                        </table>
+                    <div>
+                        <h3 class="h6 fw-semibold mb-1">Generated Scientific Figures (EDA &amp; Model Analysis)</h3>
+                        <p class="text-muted-slate small mb-3">Click any diagnostic figure from the offline pipeline to inspect full resolution.</p>
+                        <div id="research-plots-gallery" class="row g-3">
+                            <div class="text-muted-slate small">Loading figures...</div>
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
+        </section>
     </div>
 
-    <!-- Scientist Feedback Modal -->
+    <!-- Scientist RLHF Feedback Modal -->
     <div class="modal fade" id="feedbackModal" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content glass-panel text-light">
-                <div class="modal-header border-secondary">
-                    <h5 class="modal-title font-monospace">RLHF FEEDBACK LOOP</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            <div class="modal-content obs-modal">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-semibold">Calibrate Kp Prediction (RLHF)</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <p class="text-muted small">Help the AI learn by correcting the forecast.</p>
+                    <p class="text-muted-slate small mb-3">Log an expert correction against the current AI forecast for future model calibration.</p>
                     <div class="mb-3">
-                        <label>AI Prediction</label>
-                        <input type="text" id="fb-ai-pred" class="form-control bg-dark text-white border-secondary" readonly>
+                        <label class="form-label small text-secondary-slate">AI Forecast</label>
+                        <input type="text" id="fb-ai-pred" class="form-control obs-input" readonly>
                     </div>
                     <div class="mb-3">
-                        <label>Corrected Kp Value (0–9)</label>
-                        <input type="number" id="fb-human-pred" class="form-control bg-dark text-white border-info" min="0" max="9" step="0.1" placeholder="e.g. 3.5">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label for="fb-human-pred" class="form-label small text-secondary-slate mb-0">Corrected Kp Value (0–9)</label>
+                            <div id="fb-gscale-preview"><span class="obs-badge obs-badge-neutral">Enter value</span></div>
+                        </div>
+                        <input type="number" id="fb-human-pred" class="form-control obs-input" min="0" max="9" step="0.1" placeholder="e.g. 4.3" oninput="SolarWatch.syncFeedbackPreview(this.value)">
                     </div>
-                    <div class="mb-3">
-                        <label>Notes</label>
-                        <textarea id="fb-notes" class="form-control bg-dark text-white border-secondary" rows="2"></textarea>
+                    <div class="mb-2">
+                        <label for="fb-notes" class="form-label small text-secondary-slate">Scientist Notes</label>
+                        <textarea id="fb-notes" class="form-control obs-input" rows="2" placeholder="Observed shock timing, IMF Bz context, or sensor notes..."></textarea>
                     </div>
                 </div>
-                <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">CANCEL</button>
-                    <button type="button" class="btn btn-info" onclick="submitFeedback()">TRANSMIT CORRECTION</button>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-obs-ghost" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-obs-primary" onclick="SolarWatch.submitFeedback()">Save Correction</button>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Script Init (Bootstrap) -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-
-    <!-- Ingest Modal -->
+    <!-- Data Ingestion Modal -->
     <div class="modal fade" id="ingestModal" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
+            <div class="modal-content obs-modal">
                 <div class="modal-header">
-                    <h5 class="modal-title font-monospace text-info">DATA INGESTION PROTOCOL</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    <h5 class="modal-title fw-semibold">Ingest Telemetry or CME Catalog</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                     <ul class="nav nav-tabs border-bottom-0 mb-3" id="ingestTabs" role="tablist">
+                    <ul class="nav nav-pills mb-3 gap-2" id="ingestTabs" role="tablist">
                         <li class="nav-item" role="presentation">
-                            <button class="nav-link active text-info bg-transparent border-info" id="file-tab" data-bs-toggle="tab" data-bs-target="#file-pane" type="button">FILE UPLOAD (.CDF)</button>
+                            <button class="btn btn-obs-secondary btn-sm active" id="file-tab" data-bs-toggle="tab" data-bs-target="#file-pane" type="button">Upload .CDF Files</button>
                         </li>
                         <li class="nav-item" role="presentation">
-                            <button class="nav-link text-warning bg-transparent border-warning ms-2" id="scrape-tab" data-bs-toggle="tab" data-bs-target="#scrape-pane" type="button">CACTUS SCRAPER</button>
+                            <button class="btn btn-obs-secondary btn-sm" id="scrape-tab" data-bs-toggle="tab" data-bs-target="#scrape-pane" type="button">CACTus CME Scraper</button>
                         </li>
                     </ul>
-                    
+
                     <div class="tab-content" id="ingestContent">
-                        <!-- File Upload Pane -->
                         <div class="tab-pane fade show active" id="file-pane">
                             <div class="mb-3">
-                                <label for="cdfFileResult" class="form-label text-secondary">Select CDF Files</label>
-                                <input class="form-control bg-dark text-white border-secondary" type="file" id="cdfFileInput" accept=".cdf" multiple>
+                                <label for="cdfFileInput" class="form-label small text-secondary-slate">Select Aditya-L1 SWIS CDF Files</label>
+                                <input class="form-control obs-input" type="file" id="cdfFileInput" accept=".cdf" multiple>
                             </div>
-                            <div class="alert alert-dark small">
-                                <i class="bi bi-info-circle me-2"></i>Files will be processed by <code>feeder.py</code> in the background.
+                            <div class="p-2 rounded small text-muted-slate mb-3" style="background-color: var(--surface-subtle); border: 1px solid var(--border-hairline);">
+                                <i class="bi bi-info-circle me-1"></i> Files are parsed by <code>feeder.py</code> followed automatically by <code>detection.py</code>.
                             </div>
-                            <button onclick="submitIngest('file')" class="btn btn-outline-info w-100">INITIATE UPLOAD</button>
+                            <button type="button" onclick="SolarWatch.submitIngest('file')" class="btn btn-obs-primary w-100">Upload &amp; Run Detection</button>
                         </div>
-                        
-                        <!-- Scraper Pane -->
+
                         <div class="tab-pane fade" id="scrape-pane">
-                            <div class="mb-3">
-                                <label class="form-label text-secondary">Scrape Trigger</label>
-                                <p class="small text-muted">Fetches events from SOHO/LASCO catalog.</p>
-                            </div>
+                            <p class="small text-muted-slate">Scrape ground-truth CME events from the SIDC CACTus LASCO catalog.</p>
                             <div class="row g-2 mb-3">
                                 <div class="col-6">
-                                    <label class="form-label small text-muted">Start (Month)</label>
-                                    <input type="month" id="scrape-start" class="form-control bg-dark text-white border-secondary">
+                                    <label for="scrape-start" class="form-label small text-secondary-slate">Start Month</label>
+                                    <input type="month" id="scrape-start" class="form-control obs-input">
                                 </div>
                                 <div class="col-6">
-                                    <label class="form-label small text-muted">End (Month)</label>
-                                    <input type="month" id="scrape-end" class="form-control bg-dark text-white border-secondary">
+                                    <label for="scrape-end" class="form-label small text-secondary-slate">End Month</label>
+                                    <input type="month" id="scrape-end" class="form-control obs-input">
                                 </div>
                             </div>
-                            <button onclick="submitIngest('scrape')" class="btn btn-outline-warning w-100">RUN SCRAPER</button>
+                            <button type="button" onclick="SolarWatch.submitIngest('scrape')" class="btn btn-obs-primary w-100">Run CACTus Scraper</button>
                         </div>
                     </div>
                 </div>
@@ -762,52 +871,63 @@
     <!-- Job Progress Modal -->
     <div class="modal fade" id="jobModal" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header border-0">
-                    <h5 class="modal-title font-monospace text-info">SYSTEM PROCESS</h5>
+            <div class="modal-content obs-modal">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-semibold">Background Pipeline Task</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body text-center py-4">
                     <div class="spinner-border text-info mb-3" role="status"></div>
-                    <h4 id="job-status-text" class="mb-2">INITIALIZING...</h4>
-                    <p class="text-secondary small">This operation is running in the background.</p>
+                    <h6 id="job-status-text" class="fw-semibold mb-2">Initializing...</h6>
+                    <p class="text-muted-slate small mb-0">Execution continues asynchronously; check the System Logs tab for completion.</p>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- CME History Modal -->
+    <!-- CME History Modal (Scientist Only) -->
     <div class="modal fade" id="cmeHistoryModal" tabindex="-1">
-        <div class="modal-dialog modal-lg modal-dialog-centered">
-            <div class="modal-content">
+        <div class="modal-dialog modal-xl modal-dialog-centered">
+            <div class="modal-content obs-modal">
                 <div class="modal-header">
-                    <h5 class="modal-title font-monospace text-info">CME EVENT REGISTRY</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="row g-2 mb-3">
-                        <div class="col-md-5">
-                            <input type="date" id="cme-filter-start" class="form-control">
-                        </div>
-                        <div class="col-md-5">
-                            <input type="date" id="cme-filter-end" class="form-control">
-                        </div>
-                        <div class="col-md-2">
-                            <button onclick="loadCMEHistory()" class="btn btn-outline-info w-100">FILTER</button>
+                    <div>
+                        <h5 class="modal-title fw-semibold mb-0">SIDC CACTus CME Event Registry</h5>
+                        <div class="d-flex flex-wrap gap-2 mt-1">
+                            <span id="cme-summary-total" class="obs-badge obs-badge-neutral">0 events</span>
+                            <span id="cme-summary-halo" class="obs-badge obs-badge-danger">0 Halo CMEs</span>
+                            <span id="cme-summary-maxv" class="obs-badge obs-badge-warning">Peak 0 km/s</span>
                         </div>
                     </div>
-                    
-                    <div class="table-responsive" style="max-height: 400px;">
-                        <table class="table table-dark table-hover table-custom">
-                            <thead class="sticky-top bg-dark">
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-2 mb-3 align-items-end">
+                        <div class="col-md-5">
+                            <label for="cme-filter-start" class="form-label small text-muted-slate mb-1">Start Date</label>
+                            <input type="date" id="cme-filter-start" class="form-control obs-input">
+                        </div>
+                        <div class="col-md-5">
+                            <label for="cme-filter-end" class="form-label small text-muted-slate mb-1">End Date</label>
+                            <input type="date" id="cme-filter-end" class="form-control obs-input">
+                        </div>
+                        <div class="col-md-2">
+                            <button type="button" onclick="SolarWatch.loadCMEHistory()" class="btn btn-obs-primary w-100">Filter</button>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive" style="max-height: 430px;">
+                        <table class="obs-table">
+                            <thead class="sticky-top">
                                 <tr>
-                                    <th>START TIME</th>
-                                    <th>TYPE</th>
-                                    <th>SOURCE</th>
-                                    <th>NOTE</th>
+                                    <th>Event ID</th>
+                                    <th>Start Time (UTC)</th>
+                                    <th>Class</th>
+                                    <th>Angular Width</th>
+                                    <th>Velocity</th>
                                 </tr>
                             </thead>
                             <tbody id="cme-table-body">
-                                <tr><td colspan="4" class="text-center text-muted">Loading...</td></tr>
+                                <tr><td colspan="5" class="text-center text-muted-slate py-4">Loading...</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -816,507 +936,22 @@
         </div>
     </div>
 
-    <script>
-        // --- ANIMATIONS ---
-        try {
-            var anim = lottie.loadAnimation({
-                container: document.getElementById('lottie-loader'),
-                renderer: 'svg',
-                loop: true,
-                autoplay: true,
-                path: 'https://lottie.host/4b8a2134-8c08-4e33-9112-9c9e830f854a/ExampleSolar.json' // Placeholder Lottie URL, usually I'd pick a specific sun one
-            });
-        } catch (e) {
-            console.warn("Lottie animation failed, continuing anyway", e);
-        }
+    <!-- Scientific Figure Lightbox Modal -->
+    <div class="modal fade" id="plotLightboxModal" tabindex="-1">
+        <div class="modal-dialog modal-xl modal-dialog-centered">
+            <div class="modal-content obs-modal">
+                <div class="modal-header">
+                    <h5 id="plot-modal-title" class="modal-title fw-semibold">Scientific Figure</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body text-center bg-white rounded-bottom p-2">
+                    <img id="plot-modal-img" src="" alt="Scientific Analysis Figure" class="img-fluid" style="max-height: 78vh;">
+                </div>
+            </div>
+        </div>
+    </div>
 
-        // Use a generic spinner if lottie fails or just hide overlay after load
-        setTimeout(() => {
-            const overlay = document.getElementById('loading-overlay');
-            if (overlay) {
-                overlay.style.opacity = '0';
-                overlay.style.pointerEvents = 'none';
-                setTimeout(() => {
-                    if (overlay.parentNode) {
-                        overlay.remove();
-                    }
-                }, 500);
-            }
-            initDashboard();
-        }, 1500);
-
-        // --- DASHBOARD LOGIC ---
-        let currentForecast = null;
-        let forecastData = null;  // Full forecast response from API
-        let systemTimeObj = new Date(); // Default to now, will override with DB time
-
-        
-        // Live data handling
-        let liveMode = true;
-        let fetchInterval = null;
-
-        async function initDashboard() {
-            try {
-                const res = await fetch('/api/system-status');
-                const status = await res.json();
-                if (status.latest_data_time) {
-                    systemTimeObj = new Date(status.latest_data_time);
-                }
-            } catch (e) {
-                console.warn("Status fetch failed.");
-            }
-
-            setTimeRange('live', document.getElementById('btn-live'));
-            loadAlerts();
-            loadForecast();
-            loadModelMetrics();
-        }
-
-        async function setTimeRange(range, btnElement) {
-            if(btnElement) {
-                document.querySelectorAll('.btn-custom').forEach(b => b.classList.remove('active'));
-                btnElement.classList.add('active');
-            }
-
-            if(fetchInterval) clearInterval(fetchInterval);
-            document.getElementById('live-indicator').style.display = 'none';
-
-            if(range === 'live') {
-                liveMode = true;
-                document.getElementById('live-indicator').style.display = 'inline-block';
-                await loadTelemetryLive();
-                fetchInterval = setInterval(loadTelemetryLive, 3000); // Polling every 3s
-            } else {
-                liveMode = false;
-                let end = new Date(systemTimeObj); 
-                let start = new Date(systemTimeObj);
-                if (range === '24h') start.setHours(start.getHours() - 24);
-                if (range === '7d') start.setDate(start.getDate() - 7);
-                if (range === '30d') start.setDate(start.getDate() - 30);
-                if (range === 'all') start.setFullYear(2000);
-                await loadTelemetryHistorical(start.toISOString(), end.toISOString());
-            }
-        }
-
-        async function loadTelemetryLive() {
-            try {
-                const res = await fetch(`/api/telemetry?live=true`);
-                const data = await res.json();
-                if (!data.time.length) return;
-                updateCharts(data);
-            } catch(e) {}
-        }
-
-        async function loadTelemetryHistorical(start, end) {
-            document.getElementById('chart-loader').style.display = 'block';
-            try {
-                const res = await fetch(`/api/telemetry?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`);
-                const data = await res.json();
-                if (!data.time.length) return;
-                updateCharts(data);
-            } catch(e) {} finally {
-                document.getElementById('chart-loader').style.display = 'none';
-            }
-        }
-
-        
-        
-        function updateCharts(data) {
-            let speedVal, kpVal;
-            
-            // Calculate actual dynamic storms count (Kp >= 5.0) within this exact slice of time
-            const stormCount = data.kp.filter(k => k >= 5.0).length;
-            document.getElementById('metric-alerts').innerText = stormCount;
-            
-            if (liveMode) {
-                const lastIdx = data.speed.length - 1;
-                speedVal = data.speed[lastIdx];
-                kpVal = data.kp[lastIdx];
-                document.getElementById('metric-speed-context').innerText = "LIVE (LATEST)";
-                document.getElementById('metric-kp-context').innerText = "LIVE (LATEST)";
-            } else {
-                speedVal = data.speed.reduce((a,b) => a+b, 0) / data.speed.length;
-                kpVal = Math.max(...data.kp);
-                document.getElementById('metric-speed-context').innerText = "PERIOD AVERAGE";
-                document.getElementById('metric-kp-context').innerText = "PERIOD MAXIMUM";
-            }
-            
-            // Update predicted UI trigger (pull from latest forecast explicitly upon timeframe load)
-            loadForecast();
-            
-            document.getElementById('metric-speed').innerText = Math.round(speedVal);
-            document.getElementById('metric-kp').innerText = kpVal.toFixed(1);
-
-            const kpCard = document.getElementById('card-kp');
-            kpCard.className = 'glass-panel metric-card ' + (kpVal >= 5 ? 'danger' : (kpVal >= 4 ? 'warning' : 'safe'));
-
-            // Auto-populate Event Logs from telemetry data
-            const tableBody = document.getElementById('alert-table-body');
-            let anomalyHtml = '';
-            let anomalyCount = 0;
-            for(let i = data.kp.length - 1; i >= 0 && anomalyCount < 20; i--) {
-                if(data.kp[i] >= 3.5 || data.speed[i] > 500 || data.density[i] > 12) {
-                    anomalyCount++;
-                    let sev, badge, trig, meas, note;
-                    if (data.kp[i] >= 5.0) {
-                        sev = 'HIGH'; badge = 'danger';
-                        trig = 'Geomagnetic Kp';
-                        meas = `${data.kp[i].toFixed(1)} Kp`;
-                        note = 'Storm Level Activity Detected';
-                    } else if (data.kp[i] >= 4.0) {
-                        sev = 'ELEVATED'; badge = 'warning';
-                        trig = 'Geomagnetic Kp';
-                        meas = `${data.kp[i].toFixed(1)} Kp`;
-                        note = 'Approaching storm threshold';
-                    } else if (data.speed[i] > 500) {
-                        sev = data.speed[i] > 600 ? 'HIGH' : 'ELEVATED';
-                        badge = data.speed[i] > 600 ? 'danger' : 'warning';
-                        trig = 'Solar Wind Speed';
-                        meas = `${Math.round(data.speed[i])} km/s`;
-                        note = data.speed[i] > 600 ? 'Extreme solar wind velocity' : 'Elevated solar wind velocity';
-                    } else if (data.density[i] > 12) {
-                        sev = data.density[i] > 20 ? 'HIGH' : 'ELEVATED';
-                        badge = data.density[i] > 20 ? 'danger' : 'warning';
-                        trig = 'Proton Density';
-                        meas = `${data.density[i].toFixed(1)} p/cm³`;
-                        note = 'Dense plasma cloud detected';
-                    } else {
-                        sev = 'MODERATE'; badge = 'info';
-                        trig = 'Combined Parameters';
-                        meas = `Kp ${data.kp[i].toFixed(1)}`;
-                        note = 'Parameters approaching thresholds';
-                    }
-                    anomalyHtml += `<tr>
-                        <td>${new Date(data.time[i]).toLocaleString()}</td>
-                        <td><span class="badge bg-${badge}">${sev}</span></td>
-                        <td>${trig}</td>
-                        <td class="text-info">${meas}</td>
-                        <td>${note}</td>
-                    </tr>`;
-                }
-            }
-            if(!anomalyHtml) anomalyHtml = '<tr><td colspan="5" class="text-center text-muted">No anomalies detected in selected timeframe</td></tr>';
-            tableBody.innerHTML = anomalyHtml;
-
-
-            const fontConfig = { family: 'Share Tech Mono', color: '#e2e8f0', size: 11 };
-            const margin = { t: 20, l: 40, r: 40, b: 30 };
-            
-            // Live/Historical KP & Speed Chart
-            Plotly.react('liveKpChart', [
-                {
-                    x: data.time, y: data.kp,
-                    name: 'Kp Index', type: 'bar',
-                    marker: { color: data.kp.map(v => v >= 5 ? '#f43f5e' : (v >= 4 ? '#fbbf24' : '#10b981')) },
-                    yaxis: 'y'
-                },
-                {
-                    x: data.time, y: data.speed,
-                    name: 'Speed', type: 'scatter',
-                    line: { color: '#38bdf8', width: 2 },
-                    yaxis: 'y2'
-                }
-            ], {
-                paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)',
-                margin: margin, showlegend: false,
-                xaxis: { gridcolor: 'rgba(255,255,255,0.05)', tickfont: fontConfig },
-                yaxis: { title: 'Kp Index', gridcolor: 'rgba(255,255,255,0.05)', tickfont: fontConfig, range: [0, 9] },
-                yaxis2: { title: 'Speed (km/s)', overlaying: 'y', side: 'right', tickfont: fontConfig }
-            }, {responsive: true, displayModeBar: false});
-            
-            
-            // Plasma Chart (Density & Temp)
-            Plotly.react('plasmaChart', [
-                {
-                    x: data.time, y: data.density,
-                    name: 'Density', type: 'scatter',
-                    line: { color: '#8b5cf6', width: 2 },
-                    fill: 'tozeroy', fillcolor: 'rgba(139, 92, 246, 0.1)',
-                    yaxis: 'y'
-                },
-                {
-                    x: data.time, y: data.temp,
-                    name: 'Temp', type: 'scatter',
-                    line: { color: '#f59e0b', width: 2, dash: 'dot' },
-                    yaxis: 'y2'
-                }
-            ], {
-                paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)',
-                margin: margin, showlegend: false,
-                xaxis: { gridcolor: 'rgba(255,255,255,0.05)', tickfont: fontConfig },
-                yaxis: { title: 'Density (p/cm³)', gridcolor: 'rgba(255,255,255,0.05)', tickfont: fontConfig },
-                yaxis2: { title: 'Temp (eV)', overlaying: 'y', side: 'right', tickfont: fontConfig }
-            }, {responsive: true, displayModeBar: false});
-            
-            // Update Raw Feed Table
-            const lastDataIdx = data.speed.length - 1;
-            const rSpeed = data.speed[lastDataIdx];
-            const rDensity = data.density[lastDataIdx];
-            const rTemp = data.temp[lastDataIdx];
-            const rKp = data.kp[lastDataIdx];
-            
-            document.getElementById('raw-speed').innerText = Math.round(rSpeed);
-            document.getElementById('raw-density').innerText = rDensity.toFixed(2);
-            document.getElementById('raw-temp').innerText = Math.round(rTemp);
-            document.getElementById('raw-kp').innerText = rKp.toFixed(1);
-            
-            let statusBadge = '<span class="badge bg-success">NOMINAL</span>';
-            if (rKp >= 5.0 || rSpeed > 600) statusBadge = '<span class="badge bg-danger">STORM / ANOMALY</span>';
-            else if (rKp >= 4.0 || rDensity > 15) statusBadge = '<span class="badge bg-warning">WARNING</span>';
-            
-            document.getElementById('raw-status').innerHTML = statusBadge;
-}
-
-
-        async function loadForecast() {
-            try {
-                const res = await fetch('/api/forecast');
-                const data = await res.json();
-                if (data.error || !data.predictions || !data.predictions.length) {
-                    document.getElementById('metric-forecast').innerText = "N/A";
-                    return;
-                }
-
-                
-                forecastData = data;  // Store full response
-                currentForecast = data.predictions[0];
-                document.getElementById('metric-forecast').innerText = data.predictions[0].kp.toFixed(1);
-                
-                // Pre-populate the CORRECT KP modal's AI prediction field
-                const fbPredField = document.getElementById('fb-ai-pred');
-                if (fbPredField) {
-                    fbPredField.value = `Kp ${data.predictions[0].kp.toFixed(1)} (predicted for ${new Date(data.predictions[0].time).toLocaleString()})`;
-                }
-                
-                if (data.reason) {
-                    document.getElementById('forecast-reason').innerText = data.reason;
-                } else {
-                    document.getElementById('forecast-reason').innerText = "";
-                }
-                
-                const notifyBtn = document.getElementById('btn-notify-admin');
-                if (notifyBtn) {
-                   notifyBtn.style.display = "block"; // Always display for fast access
-                }
-
-
-                const times = data.predictions.map(p => p.time);
-                const kps = data.predictions.map(p => p.kp);
-
-                const fontConfig = { family: 'Share Tech Mono', color: '#e2e8f0', size: 11 };
-                Plotly.react('forecastKpChart', [{
-                    x: times, y: kps,
-                    type: 'scatter', mode: 'lines+markers',
-                    line: { color: '#f43f5e', width: 3, shape: 'spline' },
-                    marker: { size: 8, color: '#f43f5e' },
-                    fill: 'tozeroy', fillcolor: 'rgba(244, 63, 94, 0.1)'
-                }], {
-                    paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)',
-                    margin: { t: 20, l: 40, r: 20, b: 30 },
-                    xaxis: { gridcolor: 'rgba(255,255,255,0.05)', tickfont: fontConfig },
-                    yaxis: { title: 'Expected Kp', gridcolor: 'rgba(255,255,255,0.05)', tickfont: fontConfig, range: [0, 9] }
-                }, {responsive: true, displayModeBar: false});
-
-            } catch(e) { console.error('Forecast error', e) }
-        }
-
-
-        async function loadAlerts() {
-            try {
-                const res = await fetch('/api/alerts');
-                const data = await res.json();
-            } catch(e) {
-                console.error("Alerts fetching failed", e);
-            }
-        }
-
-        async function loadModelMetrics() {
-            try {
-                const res = await fetch('/api/model-metrics');
-                const data = await res.json();
-                
-                if (data.comparison_results && data.comparison_results.length > 0) {
-                    // Find best model by accuracy
-                    const best = data.comparison_results.reduce((a, b) => 
-                        (a.accuracy_within_1 || 0) > (b.accuracy_within_1 || 0) ? a : b
-                    );
-                    document.getElementById('metric-accuracy').innerText = (best.accuracy_within_1 || 0).toFixed(1);
-                    document.getElementById('metric-accuracy-model').innerText = `Best: ${best.model}`;
-                    
-                    const bestR2 = data.comparison_results.reduce((a, b) => 
-                        (a.r2 || 0) > (b.r2 || 0) ? a : b
-                    );
-                    document.getElementById('metric-r2').innerText = (bestR2.r2 || 0).toFixed(4);
-                    document.getElementById('metric-r2-model').innerText = `Best: ${bestR2.model}`;
-                }
-                
-                if (data.fusion_report && data.fusion_report.fused_dataset) {
-                    document.getElementById('metric-features').innerText = data.fusion_report.fused_dataset.total_features || '---';
-                }
-            } catch(e) {
-                console.error('Model metrics load error', e);
-            }
-        }
-
-        async function submitIngest(mode) {
-            const formData = new FormData();
-            formData.append('mode', mode);
-            
-            if(mode === 'file') {
-                const files = document.getElementById('cdfFileInput').files;
-                if(files.length === 0) return alert("Please select at least one .cdf file.");
-                for(let i=0; i<files.length; i++) {
-                    formData.append('files', files[i]);
-                }
-            } else if (mode === 'scrape') {
-                const start = document.getElementById('scrape-start').value; // YYYY-MM
-                const end = document.getElementById('scrape-end').value;     // YYYY-MM
-                if (start) formData.append('start', start);
-                if (end) formData.append('end', end);
-            }
-            
-            // Close Ingest Modal, Open Job Modal
-            new bootstrap.Modal(document.getElementById('ingestModal')).hide();
-            const jobModal = new bootstrap.Modal(document.getElementById('jobModal'));
-            document.getElementById('job-status-text').innerText = "INITIATING UPLOAD...";
-            jobModal.show();
-            
-            try {
-                const res = await fetch('/api/ingest', {
-                    method: 'POST',
-                    body: formData
-                });
-                const data = await res.json();
-                
-                if(data.status === 'started') {
-                    document.getElementById('job-status-text').innerText = "PROCESSING: " + data.message;
-                    setTimeout(() => { jobModal.hide(); }, 3000); // Hide after 3s for demo
-                } else {
-                    alert(data.error || "Upload Failed");
-                    jobModal.hide();
-                }
-            } catch(e) {
-                console.error(e);
-                alert("Upload Error");
-                jobModal.hide();
-            }
-        }
-
-        
-        async function notifyAuthorities() {
-            if(!currentForecast || !currentForecast.kp) {
-                alert('Forecast data not yet available. Please wait for the prediction to load.');
-                return;
-            }
-            const kpVal = currentForecast.kp.toFixed(1);
-            if(!confirm(`WARNING: Initiate Emergency Notification Sequence for predicted Kp ${kpVal}?`)) return;
-            
-            try {
-                const res = await fetch('/api/notify', {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({kp: kpVal})
-                });
-                const data = await res.json();
-                alert(data.message || "Notification sent.");
-            } catch(e) {
-                alert("Comm error while sending notification.");
-            }
-        }
-        
-// --- SCIENTIST FUNCTIONS ---
-        async function runScript(scriptName) {
-            if(!confirm(`Authorize execution of: ${scriptName}.py?`)) return;
-            
-            // Show Status Modal
-            const modal = new bootstrap.Modal(document.getElementById('jobModal'));
-            document.getElementById('job-status-text').innerText = scriptName === 'feeder' ? "INGESTING SATELLITE DATA..." : "TRAINING NEURAL NETWORK...";
-            modal.show();
-
-            try {
-                const res = await fetch('/api/run-script', {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({script: scriptName})
-                });
-                const data = await res.json();
-                
-                // Keep modal for a second then close or update
-                setTimeout(() => {
-                    modal.hide();
-                    if(data.error) alert("Error: " + data.error);
-                    else alert("Process initiated successfully. Check logs for completion.");
-                }, 2000);
-            } catch(e) {
-                modal.hide();
-                alert("Connection Error");
-            }
-        }
-
-        function showCMEHistory() {
-            const modal = new bootstrap.Modal(document.getElementById('cmeHistoryModal'));
-            modal.show();
-            loadCMEHistory();
-        }
-
-        async function loadCMEHistory() {
-            const start = document.getElementById('cme-filter-start').value;
-            const end = document.getElementById('cme-filter-end').value;
-            
-            let url = '/api/cme-history';
-            if(start && end) url += `?start=${start}&end=${end}`;
-            
-            const res = await fetch(url);
-            const events = await res.json();
-            
-            const html = events.map(e => `
-                <tr>
-                    <td>${new Date(e.start).toLocaleString()}</td>
-                    <td>${e.type}</td>
-                    <td>${e.source || 'N/A'}</td>
-                    <td>${e.note || '-'}</td>
-                </tr>
-            `).join('');
-            
-            document.getElementById('cme-table-body').innerHTML = events.length ? html : '<tr><td colspan="4" class="text-center">No Events Found</td></tr>';
-        }
-
-        async function submitFeedback() {
-            if (!currentForecast || !forecastData) {
-                alert('Forecast data not yet available. Please wait for the prediction to load.');
-                return;
-            }
-            
-            const corrected = document.getElementById('fb-human-pred').value;
-            const comments = document.getElementById('fb-notes').value;
-            
-            if(!corrected) return alert("Enter a corrected Kp value.");
-
-            try {
-                const res = await fetch('/api/submit-feedback', {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({
-                        time: forecastData.last_observed_time,
-                        predicted: currentForecast.kp,
-                        corrected: parseFloat(corrected),
-                        comment: comments
-                    })
-                });
-                const data = await res.json();
-                
-                const modal = bootstrap.Modal.getInstance(document.getElementById('feedbackModal'));
-                if (modal) modal.hide();
-                
-                if (data.error) {
-                    alert('Error: ' + data.error);
-                } else {
-                    alert('Feedback Looped. Model will incorporate variance in next epoch.');
-                }
-            } catch(e) {
-                alert('Error submitting feedback: ' + e.message);
-            }
-        }
-    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
 </body>
 </html>

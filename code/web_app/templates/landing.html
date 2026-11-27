@@ -1,945 +1,399 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-bs-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SolarWatch | Advanced Space Weather Monitoring</title>
+    <title>SolarWatch | L1 Solar Wind & CME Observatory</title>
     <link rel="icon" type="image/png" href="{{ url_for('static', filename='icon.png') }}">
-    
-    <!-- Bootstrap 5 & Icons -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
-    
-    <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;500;700&family=Share+Tech+Mono&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 
-    <!-- Lottie Web -->
-    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/observatory.css') }}">
 
     <style>
-        :root {
-            --bg-dark: #050510;
-            --bg-darker: #020208;
-            --accent-gold: #FDB813;
-            --accent-blue: #00F0FF;
-            --accent-purple: #8B5CF6;
-            --text-primary: #e2e8f0;
-            --text-secondary: #94a3b8;
+        .hero-wrap {
+            padding: 5rem 0 3.5rem;
         }
-
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            background-color: var(--bg-dark);
-            color: var(--text-primary);
-            font-family: 'Inter', sans-serif;
-            overflow-x: hidden;
-            position: relative;
-        }
-
-        /* Animated Background */
-        .stars-bg {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            z-index: -1;
-            background: 
-                radial-gradient(2px 2px at 20% 30%, white, transparent),
-                radial-gradient(2px 2px at 60% 70%, white, transparent),
-                radial-gradient(1px 1px at 50% 50%, white, transparent),
-                radial-gradient(1px 1px at 80% 10%, white, transparent),
-                radial-gradient(2px 2px at 90% 60%, white, transparent),
-                radial-gradient(1px 1px at 33% 85%, white, transparent),
-                radial-gradient(2px 2px at 10% 90%, white, transparent);
-            background-size: 200% 200%;
-            animation: stars-move 120s linear infinite;
-        }
-
-        @keyframes stars-move {
-            from { background-position: 0% 0%; }
-            to { background-position: 100% 100%; }
-        }
-
-        .gradient-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            z-index: -1;
-            background: 
-                radial-gradient(circle at 20% 10%, rgba(139, 92, 246, 0.15) 0%, transparent 40%),
-                radial-gradient(circle at 80% 80%, rgba(0, 240, 255, 0.1) 0%, transparent 40%),
-                radial-gradient(circle at 40% 60%, rgba(253, 184, 19, 0.08) 0%, transparent 40%);
-        }
-
-        /* Navbar */
-        .navbar {
-            background: rgba(5, 5, 16, 0.95);
-            backdrop-filter: blur(20px);
-            border-bottom: 1px solid rgba(100, 200, 255, 0.15);
-            padding: 1rem 2rem;
-            transition: all 0.3s ease;
-        }
-
-        .navbar.scrolled {
-            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
-        }
-
-        .navbar-brand {
-            font-family: 'Share Tech Mono', monospace;
-            font-size: 1.6rem;
-            color: #fff !important;
-            letter-spacing: 3px;
-            font-weight: 700;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
-
-        .brand-icon {
-            width: 32px;
-            height: 32px;
-            animation: pulse-glow 2s ease-in-out infinite;
-        }
-
-        @keyframes pulse-glow {
-            0%, 100% { filter: drop-shadow(0 0 8px var(--accent-gold)); }
-            50% { filter: drop-shadow(0 0 15px var(--accent-gold)); }
-        }
-
-        .btn-outline-custom {
-            border: 2px solid var(--accent-blue);
-            color: var(--accent-blue);
-            font-family: 'Share Tech Mono', monospace;
-            text-transform: uppercase;
-            font-size: 0.9rem;
-            padding: 8px 24px;
-            letter-spacing: 1px;
-            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-            position: relative;
-            overflow: hidden;
-        }
-
-        .btn-outline-custom::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: -100%;
-            width: 100%;
-            height: 100%;
-            background: var(--accent-blue);
-            transition: left 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-            z-index: -1;
-        }
-
-        .btn-outline-custom:hover::before {
-            left: 0;
-        }
-
-        .btn-outline-custom:hover {
-            color: #000;
-            box-shadow: 0 0 20px rgba(0, 240, 255, 0.5);
-            transform: translateY(-2px);
-        }
-
-        .btn-primary-custom {
-            background: linear-gradient(135deg, #FDB813, #f59e0b);
-            border: none;
-            color: #000;
-            font-family: 'Share Tech Mono', monospace;
-            text-transform: uppercase;
-            font-weight: bold;
-            font-size: 0.9rem;
-            padding: 12px 32px;
-            letter-spacing: 1.5px;
-            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-            position: relative;
-            overflow: hidden;
-        }
-
-        .btn-primary-custom::after {
-            content: '';
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            width: 0;
-            height: 0;
-            border-radius: 50%;
-            background: rgba(255, 255, 255, 0.15);
-            transform: translate(-50%, -50%);
-            transition: width 0.6s, height 0.6s;
-        }
-
-        .btn-primary-custom:hover::after {
-            width: 300px;
-            height: 300px;
-        }
-
-        .btn-primary-custom:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 10px 30px rgba(253, 184, 19, 0.4);
-        }
-
-        .btn-primary-custom:active {
-            transform: translateY(-1px);
-        }
-
-        .btn-primary-custom:active::after {
-            background: rgba(255, 255, 255, 0.1);
-        }
-
-        /* Hero Section */
-        .hero-section {
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            position: relative;
-            padding-top: 100px;
-        }
-
-        .hero-content {
-            animation: fadeInUp 1s ease-out;
-        }
-
-        @keyframes fadeInUp {
-            from {
-                opacity: 0;
-                transform: translateY(30px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        .hero-badge {
-            display: inline-block;
-            background: rgba(0, 240, 255, 0.1);
-            border: 1px solid rgba(0, 240, 255, 0.3);
-            color: var(--accent-blue);
-            padding: 8px 20px;
-            border-radius: 50px;
-            font-size: 0.85rem;
-            font-weight: 600;
-            letter-spacing: 1px;
-            margin-bottom: 2rem;
-            animation: fadeInUp 1s ease-out 0.2s both;
-        }
-
-        .hero-title {
-            font-size: 5rem;
+        .hero-heading {
+            font-size: clamp(2.2rem, 4.2vw, 3.4rem);
             font-weight: 700;
             line-height: 1.1;
-            margin-bottom: 1.5rem;
-            font-family: 'Rajdhani', sans-serif;
-            background: linear-gradient(135deg, #ffffff 0%, var(--accent-blue) 50%, var(--accent-gold) 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-size: 200% auto;
-            animation: fadeInUp 1s ease-out 0.4s both, gradient-shift 3s ease infinite;
+            margin-bottom: 1.15rem;
         }
-
-        @keyframes gradient-shift {
-            0%, 100% { background-position: 0% center; }
-            50% { background-position: 100% center; }
+        .hero-copy {
+            font-size: 1.08rem;
+            color: var(--ink-secondary);
+            max-width: 58ch;
+            margin-bottom: 1.75rem;
         }
-
-        .hero-subtitle {
-            font-size: 1.4rem;
-            color: var(--text-secondary);
-            margin-bottom: 2.5rem;
-            max-width: 650px;
-            line-height: 1.7;
-            animation: fadeInUp 1s ease-out 0.6s both;
+        .schematic-card {
+            background: linear-gradient(180deg, rgba(18, 27, 46, 0.96), rgba(14, 22, 38, 0.98));
+            border: 1px solid var(--border-strong);
+            border-radius: 10px;
+            padding: 1.25rem;
         }
-
-        .hero-buttons {
-            display: flex;
-            gap: 1.5rem;
-            flex-wrap: wrap;
-            animation: fadeInUp 1s ease-out 0.8s both;
-            margin-bottom: 4rem;
-        }
-
-        .hero-animation {
-            animation: fadeInUp 1s ease-out 1s both;
-            position: relative;
-        }
-
-        /* Solar System Visualization */
-        .solar-visual {
-            position: relative;
-            width: 100%;
-            height: 500px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .sun-core {
-            width: 180px;
-            height: 180px;
-            background: radial-gradient(circle, #FDB813 0%, #f59e0b 50%, #dc2626 100%);
-            border-radius: 50%;
-            position: relative;
-            animation: pulse-sun 4s ease-in-out infinite;
-            box-shadow: 
-                0 0 40px rgba(253, 184, 19, 0.8),
-                0 0 80px rgba(253, 184, 19, 0.4),
-                0 0 120px rgba(253, 184, 19, 0.2),
-                inset 0 0 40px rgba(255, 200, 0, 0.5);
-        }
-
-        @keyframes pulse-sun {
-            0%, 100% {
-                transform: scale(1);
-                box-shadow: 
-                    0 0 40px rgba(253, 184, 19, 0.8),
-                    0 0 80px rgba(253, 184, 19, 0.4),
-                    0 0 120px rgba(253, 184, 19, 0.2);
-            }
-            50% {
-                transform: scale(1.05);
-                box-shadow: 
-                    0 0 50px rgba(253, 184, 19, 1),
-                    0 0 100px rgba(253, 184, 19, 0.6),
-                    0 0 150px rgba(253, 184, 19, 0.3);
-            }
-        }
-
-        .orbit {
-            position: absolute;
-            border: 2px solid rgba(0, 240, 255, 0.2);
-            border-radius: 50%;
-            animation: rotate-orbit 20s linear infinite;
-        }
-
-        .orbit-1 {
-            width: 250px;
-            height: 250px;
-        }
-
-        .orbit-2 {
-            width: 350px;
-            height: 350px;
-            animation-duration: 30s;
-            border-color: rgba(139, 92, 246, 0.2);
-        }
-
-        .orbit-3 {
-            width: 450px;
-            height: 450px;
-            animation-duration: 40s;
-            border-color: rgba(0, 240, 255, 0.15);
-        }
-
-        @keyframes rotate-orbit {
-            from { transform: rotate(0deg); }
-            to { transform: rotate(360deg); }
-        }
-
-        .planet {
-            position: absolute;
-            width: 20px;
-            height: 20px;
-            background: var(--accent-blue);
-            border-radius: 50%;
-            box-shadow: 0 0 15px rgba(0, 240, 255, 0.8);
-            top: -10px;
-            left: 50%;
-            margin-left: -10px;
-        }
-
-        .planet-2 {
-            width: 16px;
-            height: 16px;
-            background: var(--accent-purple);
-            box-shadow: 0 0 12px rgba(139, 92, 246, 0.8);
-            top: -8px;
-            margin-left: -8px;
-        }
-
-        .planet-3 {
-            width: 12px;
-            height: 12px;
-            background: #00ff88;
-            box-shadow: 0 0 10px rgba(0, 255, 136, 0.8);
-            top: -6px;
-            margin-left: -6px;
-        }
-
-        .solar-flare {
-            position: absolute;
-            width: 3px;
-            height: 60px;
-            background: linear-gradient(to bottom, rgba(253, 184, 19, 0.8), transparent);
-            border-radius: 50%;
-            animation: flare-shoot 3s ease-out infinite;
-            opacity: 0;
-        }
-
-        .solar-flare:nth-child(1) {
-            top: 20%;
-            left: 60%;
-            animation-delay: 0s;
-        }
-
-        .solar-flare:nth-child(2) {
-            top: 70%;
-            left: 30%;
-            animation-delay: 1s;
-        }
-
-        .solar-flare:nth-child(3) {
-            top: 40%;
-            left: 80%;
-            animation-delay: 2s;
-        }
-
-        @keyframes flare-shoot {
-            0% {
-                opacity: 0;
-                transform: translateY(0) scale(1);
-            }
-            10% {
-                opacity: 1;
-            }
-            100% {
-                opacity: 0;
-                transform: translateY(200px) scale(0.5);
-            }
-        }
-
-        .data-stream {
-            position: absolute;
-            font-family: 'Share Tech Mono', monospace;
-            font-size: 0.7rem;
-            color: var(--accent-blue);
-            opacity: 0.6;
-            animation: stream-data 8s linear infinite;
-        }
-
-        .data-stream:nth-child(1) {
-            top: 10%;
-            right: 10%;
-            animation-delay: 0s;
-        }
-
-        .data-stream:nth-child(2) {
-            bottom: 15%;
-            left: 5%;
-            animation-delay: 2s;
-        }
-
-        .data-stream:nth-child(3) {
-            top: 60%;
-            right: 15%;
-            animation-delay: 4s;
-        }
-
-        @keyframes stream-data {
-            0%, 100% {
-                opacity: 0;
-                transform: translateY(0);
-            }
-            50% {
-                opacity: 0.8;
-                transform: translateY(-20px);
-            }
-        }
-
-        /* Stats Section */
-        .stats-section {
-            background: rgba(255, 255, 255, 0.02);
-            border-top: 1px solid rgba(255, 255, 255, 0.05);
-            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-            padding: 4rem 0;
-        }
-
-        .stat-item {
-            text-align: center;
-            padding: 1rem;
-        }
-
-        .stat-number {
-            font-size: 3rem;
-            font-weight: 700;
-            font-family: 'Rajdhani', sans-serif;
-            background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            margin-bottom: 0.5rem;
-        }
-
-        .stat-label {
-            color: var(--text-secondary);
-            font-size: 0.95rem;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-        }
-
-        /* Features Section */
-        .features-section {
-            padding: 6rem 0;
-        }
-
-        .section-title {
-            font-size: 2.5rem;
-            font-weight: 700;
-            font-family: 'Rajdhani', sans-serif;
-            text-align: center;
-            margin-bottom: 1rem;
-            background: linear-gradient(135deg, #ffffff, var(--accent-blue));
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-
-        .section-subtitle {
-            text-align: center;
-            color: var(--text-secondary);
-            font-size: 1.1rem;
-            margin-bottom: 4rem;
-            max-width: 700px;
-            margin-left: auto;
-            margin-right: auto;
-        }
-
-        .feature-card {
-            background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 100%);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            padding: 2.5rem;
-            border-radius: 16px;
-            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-            height: 100%;
-            position: relative;
-            overflow: hidden;
-        }
-
-        .feature-card::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 3px;
-            background: linear-gradient(90deg, var(--accent-blue), var(--accent-purple), var(--accent-gold));
-            transform: scaleX(0);
-            transition: transform 0.4s ease;
-        }
-
-        .feature-card:hover::before {
-            transform: scaleX(1);
-        }
-
-        .feature-card:hover {
-            transform: translateY(-8px);
-            border-color: rgba(0, 240, 255, 0.4);
-            box-shadow: 0 20px 60px rgba(0, 240, 255, 0.15);
-            background: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.04) 100%);
-        }
-
-        .feature-icon {
-            font-size: 3rem;
-            color: var(--accent-blue);
-            margin-bottom: 1.5rem;
-            display: inline-block;
-            transition: transform 0.4s ease;
-        }
-
-        .feature-card:hover .feature-icon {
-            transform: scale(1.1) rotate(5deg);
-        }
-
-        .feature-card h4 {
-            font-size: 1.5rem;
-            font-weight: 700;
-            margin-bottom: 1rem;
-            color: #fff;
-        }
-
-        .feature-card p {
-            color: var(--text-secondary);
-            line-height: 1.7;
-            margin-bottom: 0;
-        }
-
-        /* Technology Section */
-        .tech-section {
-            background: rgba(0, 0, 0, 0.3);
-            padding: 6rem 0;
-        }
-
-        .tech-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.75rem;
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            padding: 1rem 1.5rem;
-            border-radius: 12px;
-            margin: 0.5rem;
-            transition: all 0.3s ease;
-        }
-
-        .tech-badge:hover {
-            background: rgba(255, 255, 255, 0.08);
-            border-color: var(--accent-blue);
-            transform: translateY(-3px);
-        }
-
-        .tech-badge i {
-            font-size: 1.5rem;
-            color: var(--accent-blue);
-        }
-
-        /* CTA Section */
-        .cta-section {
-            padding: 6rem 0;
-            text-align: center;
-        }
-
-        .cta-box {
-            background: linear-gradient(135deg, rgba(139, 92, 246, 0.1), rgba(0, 240, 255, 0.1));
-            border: 2px solid rgba(0, 240, 255, 0.3);
-            border-radius: 24px;
-            padding: 4rem 2rem;
-            max-width: 800px;
-            margin: 0 auto;
-        }
-
-        .cta-title {
-            font-size: 2.5rem;
-            font-weight: 700;
-            font-family: 'Rajdhani', sans-serif;
-            margin-bottom: 1.5rem;
-        }
-
-        .cta-text {
-            font-size: 1.2rem;
-            color: var(--text-secondary);
-            margin-bottom: 2rem;
-        }
-
-        /* Footer */
-        footer {
-            background: rgba(0, 0, 0, 0.4);
-            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        .metric-strip {
+            border-top: 1px solid var(--border-hairline);
+            border-bottom: 1px solid var(--border-hairline);
+            background-color: rgba(14, 22, 38, 0.7);
             padding: 2rem 0;
         }
-
-        .footer-content {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 1rem;
+        .strip-stat-num {
+            font-family: var(--font-mono);
+            font-variant-numeric: tabular-nums;
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--ink-primary);
+            line-height: 1.1;
         }
-
-        .footer-links a {
-            color: var(--text-secondary);
-            text-decoration: none;
-            margin: 0 1rem;
-            transition: color 0.3s ease;
+        .strip-stat-label {
+            font-size: 0.85rem;
+            color: var(--ink-muted);
+            margin-top: 0.35rem;
         }
-
-        .footer-links a:hover {
-            color: var(--accent-blue);
+        .pipeline-step {
+            border-left: 2px solid var(--border-strong);
+            padding-left: 1.15rem;
+            height: 100%;
         }
-
-        /* Responsive */
-        @media (max-width: 768px) {
-            .hero-title {
-                font-size: 3rem;
-            }
-            
-            .hero-subtitle {
-                font-size: 1.1rem;
-            }
-
-            .section-title {
-                font-size: 2rem;
-            }
-
-            .navbar-brand {
-                font-size: 1.2rem;
-            }
-
-            .hero-buttons {
-                flex-direction: column;
-                width: 100%;
-            }
-
-            .hero-buttons .btn {
-                width: 100%;
-            }
+        .pipeline-step.step-ingest { border-left-color: var(--plasma-sky); }
+        .pipeline-step.step-physics { border-left-color: var(--solar-amber); }
+        .pipeline-step.step-model { border-left-color: var(--status-nominal); }
+        .gscale-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+            gap: 0.75rem;
         }
-
-        /* Scroll Animations */
-        .fade-in {
-            opacity: 0;
-            transform: translateY(30px);
-            transition: opacity 0.6s ease, transform 0.6s ease;
+        .gscale-tile {
+            background-color: var(--surface-panel);
+            border: 1px solid var(--border-hairline);
+            border-radius: 8px;
+            padding: 0.95rem 1rem;
         }
-
-        .fade-in.visible {
-            opacity: 1;
-            transform: translateY(0);
+        .solar-wind-stream {
+            stroke-dasharray: 6 6;
+            animation: wind-flow 2.8s linear infinite;
+        }
+        @keyframes wind-flow {
+            from { stroke-dashoffset: 24; }
+            to { stroke-dashoffset: 0; }
         }
     </style>
 </head>
 <body>
-    <!-- Animated Background -->
-    <div class="stars-bg"></div>
-    <div class="gradient-overlay"></div>
 
-    <!-- Navigation -->
-    <nav class="navbar fixed-top" id="mainNav">
-        <div class="container-fluid">
-            <a class="navbar-brand" href="#">
-                <img src="{{ url_for('static', filename='icon.png') }}" alt="SolarWatch Icon" width="30" height="30" class="brand-icon me-2">
-                SOLAR<span style="color:var(--accent-blue)">WATCH</span>
+    <nav class="navbar navbar-expand-lg obs-navbar sticky-top">
+        <div class="container">
+            <a class="obs-brand" href="/">
+                <img src="{{ url_for('static', filename='icon.png') }}" alt="SolarWatch" width="28" height="28">
+                <span>Solar<span class="obs-brand-accent">Watch</span></span>
             </a>
-            
-            <div class="d-flex gap-3">
-                {% if current_user.is_authenticated %}
-                    <a href="/dashboard" class="btn btn-primary-custom">ENTER DASHBOARD</a>
-                {% else %}
-                    <a href="/login" class="btn btn-outline-custom">LOGIN</a>
-                    <a href="/signup" class="btn btn-primary-custom">SIGN UP</a>
-                {% endif %}
+
+            <button class="navbar-toggler border-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#landingNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="landingNav">
+                <ul class="navbar-nav me-auto ms-lg-4 gap-lg-2">
+                    <li class="nav-item"><a class="nav-link text-secondary-slate" href="#pipeline">Data &amp; ML Pipeline</a></li>
+                    <li class="nav-item"><a class="nav-link text-secondary-slate" href="#storm-scale">NOAA Storm Scale</a></li>
+                    <li class="nav-item"><a class="nav-link text-secondary-slate" href="#sources">Mission Sources</a></li>
+                </ul>
+
+                <div class="d-flex align-items-center gap-2 mt-3 mt-lg-0">
+                    {% if current_user.is_authenticated %}
+                        <a href="/dashboard" class="btn btn-obs-primary">Open Dashboard</a>
+                        <a href="/logout" class="btn btn-obs-ghost">Sign out</a>
+                    {% else %}
+                        <a href="/login" class="btn btn-obs-secondary">Sign in</a>
+                        <a href="/signup" class="btn btn-obs-primary">Create account</a>
+                    {% endif %}
+                </div>
             </div>
         </div>
     </nav>
 
-    <!-- Hero Section -->
-    <section class="hero-section">
-        <div class="container">
-            <div class="row align-items-center">
-                <div class="col-lg-7 hero-content">
-                    <div class="hero-badge">
-                        <i class="bi bi-lightning-charge-fill me-2"></i>
-                        REAL-TIME CME DETECTION & PREDICTION
+    <main>
+        <!-- Hero -->
+        <section class="hero-wrap">
+            <div class="container">
+                <div class="row align-items-center g-5">
+                    <div class="col-lg-6">
+                        <div class="obs-badge obs-badge-sky mb-3">
+                            <span class="status-dot nominal live-pulse"></span>
+                            L1 Space Weather Telemetry &amp; Kp Forecasting
+                        </div>
+                        <h1 class="hero-heading">
+                            Detect coronal mass ejections before they reach Earth
+                        </h1>
+                        <p class="hero-copy">
+                            SolarWatch fuses live and archival solar wind measurements from ISRO Aditya-L1 (ASPEX/SWIS),
+                            NOAA DSCOVR, and NASA OMNI2 to detect shock fronts and forecast planetary geomagnetic Kp activity
+                            up to 6 hours ahead.
+                        </p>
+                        <div class="d-flex flex-wrap gap-2">
+                            {% if current_user.is_authenticated %}
+                                <a href="/dashboard" class="btn btn-obs-primary px-4 py-2">
+                                    <i class="bi bi-speedometer2 me-1"></i> Open Telemetry Dashboard
+                                </a>
+                            {% else %}
+                                <a href="/login" class="btn btn-obs-primary px-4 py-2">
+                                    <i class="bi bi-box-arrow-in-right me-1"></i> Sign in to Observatory
+                                </a>
+                                <a href="/signup" class="btn btn-obs-secondary px-4 py-2">
+                                    Request Access
+                                </a>
+                            {% endif %}
+                            <a href="#pipeline" class="btn btn-obs-ghost px-3 py-2">
+                                How it works
+                            </a>
+                        </div>
                     </div>
-                    <h1 class="hero-title">PREDICT SOLAR FLARES<br>PROTECT EARTH'S GRIDS</h1>
-                    <p class="hero-subtitle">
-                        Advanced telemetry analysis and AI-driven coronal mass ejection predictions. 
-                        Join the mission to safeguard our planetary infrastructure with cutting-edge space weather monitoring.
+
+                    <div class="col-lg-6">
+                        <div class="schematic-card">
+                            <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom border-secondary border-opacity-25">
+                                <div>
+                                    <div class="fw-semibold small text-light">L1-to-Earth Propagation Monitor</div>
+                                    <div class="text-muted-slate" style="font-size: 0.78rem;">Sun–Earth Lagrange Point L1 (~1.5M km sunward)</div>
+                                </div>
+                                <span class="obs-badge obs-badge-nominal">45–60 min lead time</span>
+                            </div>
+
+                            <svg viewBox="0 0 560 220" class="w-100" role="img" aria-label="Diagram showing solar wind flowing from the Sun past L1 satellites Aditya-L1 and DSCOVR toward Earth">
+                                <defs>
+                                    <radialGradient id="sunGrad" cx="50%" cy="50%" r="50%">
+                                        <stop offset="0%" stop-color="#FDE68A"/>
+                                        <stop offset="55%" stop-color="#F59E0B"/>
+                                        <stop offset="100%" stop-color="#B45309" stop-opacity="0"/>
+                                    </radialGradient>
+                                    <radialGradient id="earthGrad" cx="35%" cy="35%" r="65%">
+                                        <stop offset="0%" stop-color="#60A5FA"/>
+                                        <stop offset="65%" stop-color="#1D4ED8"/>
+                                        <stop offset="100%" stop-color="#0F172A"/>
+                                    </radialGradient>
+                                </defs>
+
+                                <!-- Sun -->
+                                <circle cx="46" cy="110" r="64" fill="url(#sunGrad)" opacity="0.4"/>
+                                <circle cx="46" cy="110" r="34" fill="#F59E0B"/>
+                                <text x="46" y="168" text-anchor="middle" fill="#CBD5E1" font-size="11" font-family="IBM Plex Sans, sans-serif">Sun</text>
+
+                                <!-- Solar Wind Plasma Streamlines -->
+                                <path d="M 88 85 Q 190 70 280 88 T 486 94" fill="none" stroke="#38BDF8" stroke-width="1.6" opacity="0.65" class="solar-wind-stream"/>
+                                <path d="M 90 110 L 484 110" fill="none" stroke="#F59E0B" stroke-width="2" opacity="0.8" class="solar-wind-stream"/>
+                                <path d="M 88 135 Q 190 150 280 132 T 486 126" fill="none" stroke="#A78BFA" stroke-width="1.6" opacity="0.65" class="solar-wind-stream"/>
+
+                                <!-- CME Shock Arc -->
+                                <path d="M 195 62 Q 222 110 195 158" fill="none" stroke="#F43F5E" stroke-width="2" stroke-dasharray="4 3" opacity="0.8"/>
+                                <text x="192" y="50" text-anchor="middle" fill="#FB7185" font-size="10.5" font-family="JetBrains Mono, monospace">CME Shock Front</text>
+
+                                <!-- L1 Lagrange Point Marker -->
+                                <line x1="290" y1="34" x2="290" y2="186" stroke="#32486D" stroke-width="1" stroke-dasharray="3 3"/>
+                                <circle cx="290" cy="110" r="14" fill="#121B2E" stroke="#38BDF8" stroke-width="2"/>
+                                <circle cx="290" cy="110" r="4" fill="#38BDF8"/>
+                                <rect x="224" y="18" width="132" height="22" rx="4" fill="#182338" stroke="#32486D"/>
+                                <text x="290" y="33" text-anchor="middle" fill="#F1F5F9" font-size="10.5" font-weight="600" font-family="IBM Plex Sans, sans-serif">L1 · Aditya-L1 &amp; DSCOVR</text>
+                                <text x="290" y="198" text-anchor="middle" fill="#94A3B8" font-size="10" font-family="JetBrains Mono, monospace">v, n_p, T_th, alpha/p</text>
+
+                                <!-- Earth & Magnetosphere Bow Shock -->
+                                <path d="M 465 65 Q 438 110 465 155" fill="none" stroke="#10B981" stroke-width="2" opacity="0.75"/>
+                                <circle cx="500" cy="110" r="16" fill="url(#earthGrad)" stroke="#93C5FD" stroke-width="1"/>
+                                <text x="500" y="168" text-anchor="middle" fill="#CBD5E1" font-size="11" font-family="IBM Plex Sans, sans-serif">Earth (Kp 0–9)</text>
+                            </svg>
+
+                            <div class="row g-2 mt-2 pt-2 border-top border-secondary border-opacity-25">
+                                <div class="col-4">
+                                    <div class="text-muted-slate" style="font-size: 0.74rem;">CME Speed Trigger</div>
+                                    <div class="font-mono fw-semibold text-light" style="font-size: 0.9rem;">&gt; 450 km/s</div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="text-muted-slate" style="font-size: 0.74rem;">Driver Enrichment</div>
+                                    <div class="font-mono fw-semibold text-light" style="font-size: 0.9rem;">&alpha;/p &gt; 0.04</div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="text-muted-slate" style="font-size: 0.74rem;">Storm Threshold</div>
+                                    <div class="font-mono fw-semibold" style="font-size: 0.9rem; color: var(--solar-amber);">Kp &ge; 5.0 (G1+)</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Verified Metrics Strip -->
+        <section class="metric-strip">
+            <div class="container">
+                <div class="row g-4">
+                    <div class="col-6 col-lg-3">
+                        <div class="strip-stat-num" style="color: var(--status-nominal);">{{ highlights.accuracy_1h }}</div>
+                        <div class="strip-stat-label">Dashboard LSTM 1-hour Kp accuracy (&plusmn;1 Kp)</div>
+                    </div>
+                    <div class="col-6 col-lg-3">
+                        <div class="strip-stat-num" style="color: var(--plasma-sky);">{{ highlights.forecast_window }}</div>
+                        <div class="strip-stat-label">Multi-horizon geomagnetic Kp forecast window</div>
+                    </div>
+                    <div class="col-6 col-lg-3">
+                        <div class="strip-stat-num">{{ highlights.fused_rows }}</div>
+                        <div class="strip-stat-label">Fused hourly records across {{ highlights.fused_features }} engineered features</div>
+                    </div>
+                    <div class="col-6 col-lg-3">
+                        <div class="strip-stat-num" style="color: var(--solar-amber);">{{ highlights.models_count }} Models</div>
+                        <div class="strip-stat-label">LSTM, PINN, Quantum-Inspired, XGBoost &amp; Random Forest</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Pipeline Architecture -->
+        <section id="pipeline" class="py-5 my-3">
+            <div class="container">
+                <div class="mb-4">
+                    <h2 class="h3 fw-bold mb-2">Built for operational clarity from raw CDF to storm alert</h2>
+                    <p class="text-muted-slate mb-0" style="max-width: 65ch;">
+                        Every screen in the observatory maps directly to the multi-stage data fusion, anomaly detection, and forecasting pipeline.
                     </p>
-                    <div class="hero-buttons">
-                        <a href="/signup" class="btn btn-primary-custom">INITIALIZE ACCOUNT</a>
-                        <a href="#features" class="btn btn-outline-custom">LEARN MORE</a>
-                    </div>
                 </div>
-                <div class="col-lg-5 hero-animation">
-                    <!-- Solar System Visualization -->
-                    <div class="solar-visual">
-                        <div class="sun-core">
-                            <div class="solar-flare"></div>
-                            <div class="solar-flare"></div>
-                            <div class="solar-flare"></div>
+
+                <div class="row g-4 mt-1">
+                    <div class="col-md-4">
+                        <div class="obs-panel p-4 h-100">
+                            <div class="pipeline-step step-ingest">
+                                <div class="obs-badge obs-badge-sky mb-2">Stage 1 · Multi-Source Fusion</div>
+                                <h3 class="h5 fw-semibold mb-2">Satellite Telemetry Ingestion</h3>
+                                <p class="text-secondary-slate mb-0" style="font-size: 0.92rem;">
+                                    Parses ISRO Aditya-L1 ASPEX/SWIS CDF files alongside NOAA DSCOVR L1 plasma, NASA OMNI2 hourly history, and SIDC CACTus halo-CME catalogs into PostgreSQL.
+                                </p>
+                            </div>
                         </div>
-                        <div class="orbit orbit-1">
-                            <div class="planet planet-1"></div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <div class="obs-panel p-4 h-100">
+                            <div class="pipeline-step step-physics">
+                                <div class="obs-badge obs-badge-warning mb-2">Stage 2 · Heliophysics &amp; Detection</div>
+                                <h3 class="h5 fw-semibold mb-2">Shock &amp; Pressure Analytics</h3>
+                                <p class="text-secondary-slate mb-0" style="font-size: 0.92rem;">
+                                    Computes dynamic pressure (P<sub>dyn</sub> = m<sub>p</sub>nv&sup2;), alpha-to-proton density ratios, rolling 6h velocity turbulence, and groups discrete CME events with cooldown deduplication.
+                                </p>
+                            </div>
                         </div>
-                        <div class="orbit orbit-2">
-                            <div class="planet planet-2"></div>
-                        </div>
-                        <div class="orbit orbit-3">
-                            <div class="planet planet-3"></div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <div class="obs-panel p-4 h-100">
+                            <div class="pipeline-step step-model">
+                                <div class="obs-badge obs-badge-nominal mb-2">Stage 3 · Forecast &amp; RLHF</div>
+                                <h3 class="h5 fw-semibold mb-2">6-Hour Kp Prediction &amp; Review</h3>
+                                <p class="text-secondary-slate mb-0" style="font-size: 0.92rem;">
+                                    Runs a 24-hour sequence LSTM over 12 engineered features for 1h–6h Kp forecasts. Scientists can inspect benchmarks, retrain models, and log prediction corrections.
+                                </p>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
-        </div>
-    </section>
+        </section>
 
-    <!-- Stats Section -->
-    <section class="stats-section">
-        <div class="container">
-            <div class="row">
-                <div class="col-md-3 col-6">
-                    <div class="stat-item">
-                        <div class="stat-number">99.2%</div>
-                        <div class="stat-label">Accuracy Rate</div>
+        <!-- NOAA G-Scale Guide -->
+        <section id="storm-scale" class="py-5 border-top border-secondary border-opacity-25">
+            <div class="container">
+                <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+                    <div>
+                        <h2 class="h4 fw-bold mb-1">NOAA Geomagnetic Storm Scale (Kp Index)</h2>
+                        <p class="text-muted-slate mb-0" style="font-size: 0.92rem;">
+                            Reference thresholds highlighted across every Kp chart and alert rule in the dashboard.
+                        </p>
                     </div>
                 </div>
-                <div class="col-md-3 col-6">
-                    <div class="stat-item">
-                        <div class="stat-number">24/7</div>
-                        <div class="stat-label">Monitoring</div>
+
+                <div class="gscale-row">
+                    <div class="gscale-tile">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="obs-badge obs-badge-nominal">G0 · Quiet</span>
+                            <span class="font-mono small text-muted-slate">Kp 0–3</span>
+                        </div>
+                        <div class="small text-secondary-slate">Nominal solar wind; normal satellite and grid operations.</div>
                     </div>
-                </div>
-                <div class="col-md-3 col-6">
-                    <div class="stat-item">
-                        <div class="stat-number">48hr</div>
-                        <div class="stat-label">Forecast Window</div>
+                    <div class="gscale-tile">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="obs-badge obs-badge-sky">Active</span>
+                            <span class="font-mono small text-muted-slate">Kp 4</span>
+                        </div>
+                        <div class="small text-secondary-slate">Elevated solar wind speed or density; watch for storm onset.</div>
                     </div>
-                </div>
-                <div class="col-md-3 col-6">
-                    <div class="stat-item">
-                        <div class="stat-number">1000+</div>
-                        <div class="stat-label">Events Tracked</div>
+                    <div class="gscale-tile">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="obs-badge obs-badge-warning">G1 · Minor</span>
+                            <span class="font-mono small text-muted-slate">Kp 5</span>
+                        </div>
+                        <div class="small text-secondary-slate">Weak power grid fluctuations; minor satellite drag impact.</div>
+                    </div>
+                    <div class="gscale-tile">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="obs-badge obs-badge-warning">G2 · Moderate</span>
+                            <span class="font-mono small text-muted-slate">Kp 6</span>
+                        </div>
+                        <div class="small text-secondary-slate">High-latitude voltage alarms and HF radio fading.</div>
+                    </div>
+                    <div class="gscale-tile">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="obs-badge obs-badge-danger">G3–G5 · Strong+</span>
+                            <span class="font-mono small text-muted-slate">Kp 7–9</span>
+                        </div>
+                        <div class="small text-secondary-slate">Severe geomagnetically induced currents, spacecraft charging, GNSS errors.</div>
                     </div>
                 </div>
             </div>
-        </div>
-    </section>
+        </section>
 
-    <!-- Features -->
-    <section id="features" class="features-section">
-        <div class="container">
-            <h2 class="section-title">ADVANCED CAPABILITIES</h2>
-            <p class="section-subtitle">
-                Powered by state-of-the-art machine learning and real-time satellite data processing
-            </p>
-            <div class="row g-4">
-                <div class="col-md-4">
-                    <div class="feature-card fade-in">
-                        <i class="bi bi-cpu feature-icon"></i>
-                        <h4>AI Forecasting</h4>
-                        <p>LSTM Neural Networks analyze solar wind patterns to provide hourly predictions of speed and proton density with unprecedented accuracy.</p>
+        <!-- Data Sources & Roles -->
+        <section id="sources" class="py-5 border-top border-secondary border-opacity-25">
+            <div class="container">
+                <div class="row g-4 align-items-center">
+                    <div class="col-lg-7">
+                        <h2 class="h4 fw-bold mb-2">Integrated scientific data &amp; role-based access</h2>
+                        <p class="text-muted-slate mb-3" style="max-width: 60ch;">
+                            Built for both operational monitoring and active heliophysics research. Viewers get live telemetry, storm alerts, and model diagnostics; Scientists unlock CDF ingestion, CACTus catalog queries, model retraining, and RLHF Kp correction.
+                        </p>
+                        <div class="d-flex flex-wrap gap-2">
+                            <span class="obs-badge obs-badge-neutral">ISRO Aditya-L1 ASPEX / SWIS</span>
+                            <span class="obs-badge obs-badge-neutral">NOAA DSCOVR L1 Plasma</span>
+                            <span class="obs-badge obs-badge-neutral">NASA OMNIWeb OMNI2</span>
+                            <span class="obs-badge obs-badge-neutral">NOAA Planetary Kp</span>
+                            <span class="obs-badge obs-badge-neutral">SIDC CACTus LASCO CMEs</span>
+                        </div>
                     </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="feature-card fade-in">
-                        <i class="bi bi-shield-check feature-icon"></i>
-                        <h4>Grid Protection</h4>
-                        <p>Early warning systems enable grid operators to proactively shield critical transformers from geomagnetic induced currents.</p>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="feature-card fade-in">
-                        <i class="bi bi-people feature-icon"></i>
-                        <h4>RLHF Feedback</h4>
-                        <p>Expert scientists can validate and correct model predictions in real-time, continuously improving system accuracy through reinforcement learning.</p>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="feature-card fade-in">
-                        <i class="bi bi-graph-up-arrow feature-icon"></i>
-                        <h4>Real-Time Analytics</h4>
-                        <p>Interactive dashboards provide instant visualization of solar activity, magnetic field strength, and CME trajectories.</p>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="feature-card fade-in">
-                        <i class="bi bi-bell feature-icon"></i>
-                        <h4>Alert System</h4>
-                        <p>Automated notifications and severity-based alerts ensure critical information reaches stakeholders when it matters most.</p>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="feature-card fade-in">
-                        <i class="bi bi-database feature-icon"></i>
-                        <h4>Historical Data</h4>
-                        <p>Access comprehensive archives of past solar events for research, pattern analysis, and model validation.</p>
+                    <div class="col-lg-5">
+                        <div class="obs-panel p-4">
+                            <div class="fw-semibold mb-2">Ready to inspect live solar wind telemetry?</div>
+                            <p class="text-muted-slate small mb-3">
+                                Sign in with your researcher or viewer credentials, or use the built-in demo accounts on the login page.
+                            </p>
+                            <div class="d-flex flex-wrap gap-2">
+                                {% if current_user.is_authenticated %}
+                                    <a href="/dashboard" class="btn btn-obs-primary">Open Dashboard</a>
+                                {% else %}
+                                    <a href="/login" class="btn btn-obs-primary">Sign in</a>
+                                    <a href="/signup" class="btn btn-obs-secondary">Create account</a>
+                                {% endif %}
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
-    </section>
+        </section>
+    </main>
 
-    <!-- Technology Stack -->
-    <section class="tech-section">
-        <div class="container">
-            <h2 class="section-title">POWERED BY CUTTING-EDGE TECHNOLOGY</h2>
-            <p class="section-subtitle">
-                Built on a robust foundation of industry-leading tools and frameworks
-            </p>
-            <div class="text-center">
-                <div class="tech-badge">
-                    <i class="bi bi-diagram-3"></i>
-                    <span>TensorFlow & Keras</span>
-                </div>
-                <div class="tech-badge">
-                    <i class="bi bi-bezier2"></i>
-                    <span>LSTM Networks</span>
-                </div>
-                <div class="tech-badge">
-                    <i class="bi bi-cloud-arrow-down"></i>
-                    <span>Real-time Data Streams</span>
-                </div>
-                <div class="tech-badge">
-                    <i class="bi bi-hdd-network"></i>
-                    <span>Distributed Processing</span>
-                </div>
-                <div class="tech-badge">
-                    <i class="bi bi-lock"></i>
-                    <span>Secure Authentication</span>
-                </div>
-                <div class="tech-badge">
-                    <i class="bi bi-bar-chart-line"></i>
-                    <span>Advanced Visualization</span>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Footer -->
-    <footer class="py-4 text-center">
-        <div class="container">
-            <p class="mb-0" style="color: var(--text-secondary);">
-                &copy; 2026 SolarWatch. All rights reserved.
-            </p>
+    <footer class="py-4 border-top border-secondary border-opacity-25">
+        <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2 text-muted-slate small">
+            <div>&copy; 2026 SolarWatch · CME Detection &amp; Kp Forecasting System</div>
+            <div>Telemetry &amp; catalogs: Aditya-L1, NOAA SWPC, NASA OMNI2, SIDC CACTus</div>
         </div>
     </footer>
 
-    <script>
-        
-    </script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-        // Lottie Animation already loaded above
-        
-        // Navbar scroll effect
-        window.addEventListener('scroll', function() {
-            const navbar = document.getElementById('mainNav');
-            if (window.scrollY > 50) {
-                navbar.classList.add('scrolled');
-            } else {
-                navbar.classList.remove('scrolled');
-            }
-        });
-
-        // Scroll animations
-        const observerOptions = {
-            threshold: 0.1,
-            rootMargin: '0px 0px -50px 0px'
-        };
-
-        const observer = new IntersectionObserver(function(entries) {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add('visible');
-                }
-            });
-        }, observerOptions);
-
-        document.addEventListener('DOMContentLoaded', function() {
-            const fadeElements = document.querySelectorAll('.fade-in');
-            fadeElements.forEach(el => observer.observe(el));
-        });
-
-        // Smooth scroll for anchor links
-        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-            anchor.addEventListener('click', function (e) {
-                e.preventDefault();
-                const target = document.querySelector(this.getAttribute('href'));
-                if (target) {
-                    target.scrollIntoView({
-                        behavior: 'smooth',
-                        block: 'start'
-                    });
-                }
-            });
-        });
-    </script>
 </body>
 </html>

@@ -1,228 +1,143 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-bs-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sign Up | SolarWatch Mission Control</title>
+    <title>Create Account | SolarWatch Observatory</title>
     <link rel="icon" type="image/png" href="{{ url_for('static', filename='icon.png') }}">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/observatory.css') }}">
+
     <style>
-        body {
-            background-color: #050510;
-            color: #e2e8f0;
-            font-family: 'Rajdhani', sans-serif;
+        .auth-shell {
             min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .auth-main {
+            flex: 1;
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 2rem 0;
-            overflow-y: auto;
-            position: relative;
+            padding: 2rem 1rem;
         }
-
-        #bg-canvas {
-            position: absolute;
-            top: 0;
-            left: 0;
+        .auth-card {
             width: 100%;
-            height: 100%;
-            z-index: -1;
+            max-width: 520px;
+            padding: 2rem;
         }
-
-        .login-card {
-            background: rgba(15, 15, 30, 0.95);
-            backdrop-filter: blur(15px);
-            border: 2px solid rgba(0, 240, 255, 0.2);
-            border-radius: 16px;
-            padding: 3rem;
-            width: 100%;
-            max-width: 500px;
-            box-shadow: 0 8px 60px rgba(0, 0, 0, 0.7), 0 0 40px rgba(0, 240, 255, 0.1);
-            animation: fadeIn 1s ease-out;
-            margin: 2rem auto;
-            position: relative;
-            z-index: 1;
+        .input-group-text.obs-eye {
+            background-color: var(--surface-subtle);
+            border: 1px solid var(--border-strong);
+            border-left: none;
+            color: var(--ink-muted);
+            cursor: pointer;
         }
-
-        .brand-title {
-            text-align: center;
-            font-weight: 700;
-            font-size: 2.5rem;
-            color: #ffffff;
-            margin-bottom: 2.5rem;
-            text-transform: uppercase;
-            letter-spacing: 3px;
-            text-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
-        }
-
-        .brand-title span {
-            color: #FDB813;
-        }
-
-        .form-label {
-            font-weight: 600;
-            font-size: 0.85rem;
-            letter-spacing: 1px;
-            margin-bottom: 0.5rem;
-            color: #00F0FF !important;
-        }
-
-        .form-control {
-            background: rgba(255, 255, 255, 0.08);
-            border: 2px solid rgba(0, 240, 255, 0.2);
-            color: white;
-            border-radius: 8px;
-            padding: 0.75rem 1rem;
-            font-size: 1rem;
-            transition: all 0.3s ease;
-        }
-
-        .form-control::placeholder {
-            color: rgba(255, 255, 255, 0.4);
-        }
-
-        select.form-control {
-            background-color: rgba(255, 255, 255, 0.08);
-            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2300F0FF' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
-            background-repeat: no-repeat;
-            background-position: right 1rem center;
-            padding-right: 2.5rem;
-        }
-
-        select.form-control option {
-            background-color: #0a0a15;
-            color: #e2e8f0;
-        }
-
-        .form-control:focus {
-            background: rgba(255, 255, 255, 0.12);
-            border-color: #00F0FF;
-            color: white;
-            box-shadow: 0 0 20px rgba(0, 240, 255, 0.3);
-            outline: none;
-        }
-
-        .btn-primary {
-            background: linear-gradient(135deg, #FDB813, #f59e0b);
-            border: none;
-            width: 100%;
-            padding: 1rem;
-            font-weight: 700;
-            letter-spacing: 2px;
-            margin-top: 1.5rem;
-            border-radius: 8px;
-            color: #000;
-            font-size: 1rem;
-            text-transform: uppercase;
-            transition: all 0.3s ease;
-            box-shadow: 0 4px 15px rgba(253, 184, 19, 0.3);
-        }
-
-        .btn-primary:hover {
-            background: linear-gradient(135deg, #f59e0b, #d97706);
-            box-shadow: 0 6px 25px rgba(253, 184, 19, 0.5);
-            transform: translateY(-2px);
-            color: #000;
-        }
-
-        .link-login {
-            color: #00F0FF;
-            font-size: 0.9rem;
-            text-decoration: none;
-            font-weight: 600;
-            letter-spacing: 0.5px;
-            transition: all 0.3s ease;
-        }
-
-        .link-login:hover {
-            color: #FDB813;
-            text-shadow: 0 0 10px rgba(0, 240, 255, 0.5);
-        }
-
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(20px); }
-            to { opacity: 1; transform: translateY(0); }
+        .input-group .obs-input.has-eye {
+            border-right: none !important;
         }
     </style>
 </head>
-<body>
+<body class="auth-shell">
 
-    <canvas id="bg-canvas"></canvas>
-
-    <div class="login-card">
-        <div class="brand-title">
-            <img src="{{ url_for('static', filename='icon.png') }}" alt="SolarWatch Icon" width="40" height="40" style="vertical-align: middle; margin-right: 15px;">
-            Solar<span>Watch</span>
+    <nav class="navbar obs-navbar">
+        <div class="container">
+            <a class="obs-brand" href="/">
+                <img src="{{ url_for('static', filename='icon.png') }}" alt="SolarWatch" width="26" height="26">
+                <span>Solar<span class="obs-brand-accent">Watch</span></span>
+            </a>
+            <a href="/" class="btn btn-obs-ghost btn-sm">
+                <i class="bi bi-arrow-left me-1"></i> Back to overview
+            </a>
         </div>
-        
-        {% with messages = get_flashed_messages() %}
-            {% if messages %}
-                <div class="alert alert-danger py-2" style="font-size: 0.9rem;">
-                    {{ messages[0] }}
-                </div>
-            {% endif %}
-        {% endwith %}
+    </nav>
 
-        <form method="POST" action="/signup">
-            <div class="row">
-                <div class="col-md-6 mb-3">
-                    <label class="form-label text-info small">FULL NAME</label>
-                    <input type="text" name="full_name" class="form-control" required placeholder="John Doe">
-                </div>
-                <div class="col-md-6 mb-3">
-                    <label class="form-label text-info small">EMAIL</label>
-                    <input type="email" name="email" class="form-control" required placeholder="comm@solarwatch.org">
-                </div>
+    <main class="auth-main">
+        <div class="obs-panel auth-card">
+            <div class="mb-4">
+                <h1 class="h4 fw-bold mb-1">Create Observatory Account</h1>
+                <p class="text-muted-slate small mb-0">
+                    Choose Viewer for monitoring dashboards, or Scientist to ingest data and retrain models.
+                </p>
             </div>
 
-            <div class="row">
-                <div class="col-md-6 mb-3">
-                    <label class="form-label text-info small">USERNAME</label>
-                    <input type="text" name="username" class="form-control" required placeholder="Choose a callsign...">
+            {% with messages = get_flashed_messages() %}
+                {% if messages %}
+                    <div class="alert alert-danger py-2 px-3 small mb-3" role="alert">
+                        <i class="bi bi-exclamation-circle me-1"></i> {{ messages[0] }}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <form method="POST" action="/signup">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="full_name" class="form-label small fw-semibold text-secondary-slate">Full name</label>
+                        <input type="text" id="full_name" name="full_name" class="form-control obs-input" required placeholder="e.g. A. Sharma">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="email" class="form-label small fw-semibold text-secondary-slate">Email address</label>
+                        <input type="email" id="email" name="email" class="form-control obs-input" required placeholder="name@observatory.org">
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="username" class="form-label small fw-semibold text-secondary-slate">Username</label>
+                        <input type="text" id="username" name="username" class="form-control obs-input" required placeholder="Choose a username" autocomplete="username">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="role" class="form-label small fw-semibold text-secondary-slate">Access role</label>
+                        <select id="role" name="role" class="form-select obs-select">
+                            <option value="viewer">Viewer (Read-only telemetry)</option>
+                            <option value="scientist">Scientist (Data, training &amp; RLHF)</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="password" class="form-label small fw-semibold text-secondary-slate">Password</label>
+                        <div class="input-group">
+                            <input type="password" id="password" name="password" class="form-control obs-input has-eye" required placeholder="Create password" autocomplete="new-password">
+                            <button class="input-group-text obs-eye" type="button" onclick="togglePassword('password', this)" aria-label="Show or hide password">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="confirm_password" class="form-label small fw-semibold text-secondary-slate">Confirm password</label>
+                        <div class="input-group">
+                            <input type="password" id="confirm_password" name="confirm_password" class="form-control obs-input has-eye" required placeholder="Repeat password" autocomplete="new-password">
+                            <button class="input-group-text obs-eye" type="button" onclick="togglePassword('confirm_password', this)" aria-label="Show or hide confirm password">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                    </div>
                 </div>
-                <div class="col-md-6 mb-3">
-                    <label class="form-label text-info small">ACCESS LEVEL</label>
-                    <select name="role" class="form-control">
-                        <option value="viewer">VIEWER (Read Only)</option>
-                        <option value="scientist">SCIENTIST (Data Access)</option>
-                    </select>
-                </div>
-            </div>
-            
-            <div class="mb-3">
-                <label class="form-label text-info small">PASSWORD</label>
-                <input type="password" name="password" class="form-control" required placeholder="••••••••">
-            </div>
 
-            <div class="mb-3">
-                <label class="form-label text-info small">CONFIRM PASSWORD</label>
-                <input type="password" name="confirm_password" class="form-control" required placeholder="••••••••">
-            </div>
+                <button type="submit" class="btn btn-obs-primary w-100 py-2 mt-4">
+                    Create account
+                </button>
+            </form>
 
-            <button type="submit" class="btn btn-primary">INITIALIZE ACCOUNT</button>
-            
-            <div class="text-center mt-3">
-                <a href="/login" class="link-login">ALREADY HAVE AN ACCOUNT? LOGIN</a>
+            <div class="text-center mt-4 small text-muted-slate">
+                Already registered?
+                <a href="/login" class="text-decoration-none fw-semibold" style="color: var(--plasma-sky);">Sign in</a>
             </div>
-        </form>
-    </div>
+        </div>
+    </main>
 
-    <!-- Particles Effect -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/particlesjs/2.2.3/particles.min.js"></script>
     <script>
-        window.onload = function() {
-            Particles.init({
-                selector: '#bg-canvas',
-                color: ['#FDB813', '#ffffff', '#00F0FF'],
-                connectParticles: true,
-                maxParticles: 100,
-                speed: 0.3,
-                responsive: [
-                    { breakpoint: 768, options: { maxParticles: 50 } }
-                ]
-            });
-        };
+        function togglePassword(inputId, btn) {
+            const input = document.getElementById(inputId);
+            const icon = btn.querySelector('i');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.className = 'bi bi-eye-slash';
+            } else {
+                input.type = 'password';
+                icon.className = 'bi bi-eye';
+            }
+        }
     </script>
 </body>
 </html>
