@@ -19,14 +19,18 @@ Produces 10 publication-quality plots saved to `code/eda_output/`:
 *   Alpha particle ratio analysis, data quality heatmap, timestamp overlap heatmap, and outlier boxplots
 
 ### 3. Machine Learning Models
-*   **LSTM Neural Network** (`train_model.py`): TensorFlow/Keras LSTM designed for solar wind time-series forecasting.
+*   **LSTM Neural Network** (`train_model.py`): TensorFlow/Keras LSTM for solar wind time-series forecasting.
     *   **Input**: 24-hour lookback window of solar parameters.
-    *   **Output**: 1-hour ahead Kp index forecast.
-*   **Model Comparison** (`model_comparison.py`): Side-by-side benchmarking of three architectures on the same dataset:
+    *   **Output**: 1-hour ahead proton speed forecast (`FORECAST_HORIZON = 1`, target column `proton_speed`).
+*   **Dashboard Kp model** (`train_kp_fast.py`): TensorFlow/Keras LSTM that forecasts Kp 1-6 hours ahead for the web dashboard. Metrics in `code/model_output/dashboard_model_metrics.json`.
+*   **Model Comparison** (`model_comparison.py`): Side-by-side benchmarking of five models on the fused dataset (1-hour ahead Kp):
     *   **LSTM** (TensorFlow/Keras)
-    *   **PINN** — Physics-Informed Neural Network (PyTorch)
+    *   **PINN**, a physics-penalized LSTM (PyTorch)
     *   **Quantum-Inspired Variational Model** (PyTorch)
-    *   Results (RMSE, MAE, R²) persisted to `code/model_output/results.json` with comparison plots.
+    *   **XGBoost**
+    *   **Random Forest**
+    *   Results (RMSE, MAE, R², accuracy within ±0.5/±1/±1.5 Kp) persisted to `code/model_output/results.json` with comparison plots. See the legacy audit in the benchmark section below for what these numbers measure.
+*   **Leakage-free Kp benchmark** (`kp_benchmark/`): OMNI2 2000-2026 benchmark with IMF physics features, a persistence baseline and a physics-informed LSTM. See [Leakage-free Kp benchmark](#leakage-free-kp-benchmark-omni2--imf-physics).
 
 ### 4. Web Application (`web_app/`)
 *   **Role-Based Access Control**:
@@ -80,6 +84,7 @@ CME-Detection/
 │   ├── update_schema_v2.py        # DB schema migration v2
 │   ├── eda_output/                # EDA plots (PNG)
 │   ├── model_output/              # Model comparison plots + results.json
+│   │   └── kp_benchmark/          # Benchmark results.json, report.md, benchmark.png, legacy_audit.json
 │   └── web_app/
 │       ├── app.py                 # Flask application
 │       ├── static/                # Static assets (icons, CSS)
@@ -119,7 +124,7 @@ CME-Detection/
 python code/train_model.py
 ```
 
-### Running Model Comparison (LSTM vs PINN vs Quantum-Inspired)
+### Running Model Comparison (LSTM, PINN, Quantum-Inspired, XGBoost, Random Forest)
 ```bash
 python code/model_comparison.py
 # Outputs plots and results.json to code/model_output/
