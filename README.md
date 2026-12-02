@@ -160,3 +160,25 @@ python code/fetch_kp_index.py
 python code/web_app/app.py
 ```
 Access the app at `http://127.0.0.1:5000`.
+
+## Leakage-free Kp benchmark (OMNI2 + IMF physics)
+
+`code/kp_benchmark/` rebuilds the Kp comparison without the leaks in `model_comparison.py`: Kp is only used from fully ended 3-hour blocks, scalers fit on train only, early stopping on validation only, chronological split (train 2000-2022, validation 2023-01 to 2024-04, test 2024-05 to 2026-11), 3 seeds, and a persistence baseline.
+
+```bash
+cd code
+python -m kp_benchmark.run_benchmark --seeds 0 1 2 --device cuda   # writes code/model_output/kp_benchmark/
+python -m pytest tests -q
+```
+
+Test RMSE (Kp units, mean over 3 seeds; full tables and CIs in `code/model_output/kp_benchmark/report.md`):
+
+| Model | 1h | 3h | 6h |
+|---|---|---|---|
+| Persistence | 0.899 | 1.070 | 1.247 |
+| XGBoost | 0.647 | 0.815 | 0.977 |
+| LSTM | 0.653 | 0.813 | 0.972 |
+| Physics-informed LSTM | 0.653 | 0.815 | 0.974 |
+| LSTM without IMF features | 0.800 | 0.921 | 1.047 |
+
+At 3 h the LSTM, physics-informed LSTM and XGBoost are statistically tied (bootstrap CI of PINN minus XGBoost: [-0.005, +0.005]). All beat persistence by about 0.26 RMSE (skill about 0.42), and IMF features cut 3 h RMSE by about 0.11. The older numbers in `model_output/results.json` and `dashboard_model_metrics.json` use a leaky split; `legacy_audit.json` shows persistence beats them on their own splits.
