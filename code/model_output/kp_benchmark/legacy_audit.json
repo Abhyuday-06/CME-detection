@@ -1,0 +1,78 @@
+{
+  "read_only": true,
+  "model_comparison": {
+    "setup": "model_comparison.py: create_advanced_dataset(), kp_target = kp_index.shift(-1), LOOKBACK 6 sequences, last 20% as test",
+    "rows_now": 17076,
+    "rows_in_fusion_report": 16746,
+    "test_n": 3414,
+    "persistence": {
+      "rmse": 0.45674483864642296,
+      "mae": 0.1876671714324664,
+      "r2": 0.716985689584303,
+      "accuracy_within_05": 84.97363796133568,
+      "accuracy_within_1": 95.72349150556532,
+      "accuracy_within_15": 97.65670767428236
+    },
+    "share_test_target_equals_persistence": 0.7554188635032221,
+    "old_model_rmse_from_results_json": {
+      "LSTM": 0.5125688004469315,
+      "PINN": 0.5273922491386108,
+      "Quantum-Inspired": 0.5263488787944388,
+      "XGBoost": 0.5962301463551096,
+      "Random Forest": 0.6267375820691413
+    },
+    "note": "Persistence = Kp of the last input row. Kp is 3-hourly and forward-filled to hourly, so the target often equals a value already in the inputs."
+  },
+  "dashboard": {
+    "setup": "train_kp_fast.py: swis_moments hourly join geomagnetic_indices, interpolate/ffill/bfill, SEQ_LEN 24, last 15% as test (also used as validation)",
+    "rows_now": 3029,
+    "test_n": 451,
+    "kp_test_mean": 2.824217601695742,
+    "kp_test_std": 0.6334391163535967,
+    "per_horizon": {
+      "kp+1h": {
+        "persistence_rmse": 0.20305563620859748,
+        "persistence_accuracy_within_1": 99.55654101995566,
+        "share_target_equals_persistence": 0.9623059866962306,
+        "stored_lstm_rmse": 0.2720834215779729,
+        "stored_lstm_accuracy_within_1": 98.4478935698448
+      },
+      "kp+2h": {
+        "persistence_rmse": 0.24634481383108853,
+        "persistence_accuracy_within_1": 99.1130820399113,
+        "share_target_equals_persistence": 0.9534368070953437,
+        "stored_lstm_rmse": 0.2984456981278081,
+        "stored_lstm_accuracy_within_1": 97.78270509977827
+      },
+      "kp+3h": {
+        "persistence_rmse": 0.2726487195802351,
+        "persistence_accuracy_within_1": 98.66962305986696,
+        "share_target_equals_persistence": 0.9534368070953437,
+        "stored_lstm_rmse": 0.303266554544237,
+        "stored_lstm_accuracy_within_1": 98.00443458980045
+      },
+      "kp+4h": {
+        "persistence_rmse": 0.2909350952320382,
+        "persistence_accuracy_within_1": 98.89135254988913,
+        "share_target_equals_persistence": 0.9490022172949002,
+        "stored_lstm_rmse": 0.35473478069618086,
+        "stored_lstm_accuracy_within_1": 93.56984478935698
+      },
+      "kp+5h": {
+        "persistence_rmse": 0.31125038457749954,
+        "persistence_accuracy_within_1": 98.4478935698448,
+        "share_target_equals_persistence": 0.9490022172949002,
+        "stored_lstm_rmse": 0.3359390548632934,
+        "stored_lstm_accuracy_within_1": 96.89578713968959
+      },
+      "kp+6h": {
+        "persistence_rmse": 0.3352119527098453,
+        "persistence_accuracy_within_1": 98.4478935698448,
+        "share_target_equals_persistence": 0.9467849223946785,
+        "stored_lstm_rmse": 0.36518986516610674,
+        "stored_lstm_accuracy_within_1": 94.90022172949001
+      }
+    }
+  },
+  "status": "ok"
+}
